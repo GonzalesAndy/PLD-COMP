@@ -1,3 +1,5 @@
 # Ignore local compiler configuration
 compiler/config.mk
 
+#Ignore generated
+compiler/generated/
