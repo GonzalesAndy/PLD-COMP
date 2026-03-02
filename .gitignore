@@ -1,5 +1,19 @@
-# Ignore local compiler configuration
+# Local compiler configuration (machine-specific)
 compiler/config.mk
 
-#Ignore generated
-compiler/generated/
+/compiler/build/
+/compiler/generated/
+ifcc
+
+ifcc-test-output/
+
+**/*.o
+**/*.d
+
+.vscode/
+.idea/
+
+.DS_Store
+
+*~
+*.swp
