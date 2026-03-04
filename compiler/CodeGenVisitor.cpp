@@ -27,11 +27,11 @@ antlrcpp::Any CodeGenVisitor::visitProg(ifccParser::ProgContext *ctx)
 
 
 
-antlrcpp::Any CodeGenVisitor::visitDecl_stmt(ifccParser::Decl_stmtContext *ctx)
+antlrcpp::Any CodeGenVisitor::visitDecl(ifccParser::DeclContext *ctx)
 {
     for (auto decl : ctx->declarator()) {
         if (decl->expr()) {
-            std::string varName = decl->VAR()->getText();
+            std::string varName = decl->ID()->getText();
             this->visit(decl->expr());
             std::cout << "    movl %eax, " << symbolTable[varName] << "(%rbp)\n";
         }
@@ -41,7 +41,7 @@ antlrcpp::Any CodeGenVisitor::visitDecl_stmt(ifccParser::Decl_stmtContext *ctx)
 
 antlrcpp::Any CodeGenVisitor::visitAssign_stmt(ifccParser::Assign_stmtContext *ctx)
 {
-    std::string lhs = ctx->VAR()->getText();
+    std::string lhs = ctx->ID()->getText();
 
     // Évaluer le RHS dans %eax via visitExpr*
     this->visit(ctx->expr());
@@ -52,9 +52,9 @@ antlrcpp::Any CodeGenVisitor::visitAssign_stmt(ifccParser::Assign_stmtContext *c
     return 0;
 }
 
-antlrcpp::Any CodeGenVisitor::visitExprVar(ifccParser::ExprVarContext *ctx)
+antlrcpp::Any CodeGenVisitor::visitExprId(ifccParser::ExprIdContext *ctx)
 {
-    std::string varName = ctx->VAR()->getText();
+    std::string varName = ctx->ID()->getText();
     std::cout << "    movl " << symbolTable[varName] << "(%rbp), %eax\n";
     return 0;
 }
@@ -79,7 +79,7 @@ antlrcpp::Any CodeGenVisitor::visitExprUnaryMinus(ifccParser::ExprUnaryMinusCont
     return 0;
 }
 
-antlrcpp::Any CodeGenVisitor::visitExprUnaryNot(ifccParser::ExprUnaryNotContext *ctx)
+antlrcpp::Any CodeGenVisitor::visitExprNot(ifccParser::ExprNotContext *ctx)
 {
     this->visit(ctx->expr());
     std::cout << "    cmpl $0, %eax\n";
@@ -88,142 +88,128 @@ antlrcpp::Any CodeGenVisitor::visitExprUnaryNot(ifccParser::ExprUnaryNotContext 
     return 0;
 }
 
-antlrcpp::Any CodeGenVisitor::visitExprAdd(ifccParser::ExprAddContext *ctx)
+antlrcpp::Any CodeGenVisitor::visitExprAddSub(ifccParser::ExprAddSubContext *ctx)
 {
+    std::string op = ctx->op->getText();
     this->visit(ctx->expr(0));
     int tmp = allocTemp();
     std::cout << "    movl %eax, " << tmp << "(%rbp)\n";
     this->visit(ctx->expr(1));
     std::cout << "    movl " << tmp << "(%rbp), %edx\n";
-    std::cout << "    addl %edx, %eax\n";
+    if (op == "+") {
+        std::cout << "    addl %edx, %eax\n";
+    } else {
+        std::cout << "    subl %eax, %edx\n"; // edx = gauche - droite
+        std::cout << "    movl %edx, %eax\n";
+    }
     return 0;
 }
 
-antlrcpp::Any CodeGenVisitor::visitExprSub(ifccParser::ExprSubContext *ctx)
+antlrcpp::Any CodeGenVisitor::visitExprMulDivMod(ifccParser::ExprMulDivModContext *ctx)
 {
+    std::string op = ctx->op->getText();
     this->visit(ctx->expr(0));
     int tmp = allocTemp();
     std::cout << "    movl %eax, " << tmp << "(%rbp)\n";
     this->visit(ctx->expr(1));
-    std::cout << "    movl " << tmp << "(%rbp), %edx\n";
-    std::cout << "    subl %eax, %edx\n"; // edx = gauche - droit
-    std::cout << "    movl %edx, %eax\n";
+    if (op == "*") {
+        std::cout << "    movl " << tmp << "(%rbp), %edx\n";
+        std::cout << "    imull %edx, %eax\n";
+    } else {
+        std::cout << "    movl %eax, %ecx\n";
+        std::cout << "    movl " << tmp << "(%rbp), %eax\n";
+        std::cout << "    cltd\n";
+        std::cout << "    idivl %ecx\n";
+        if (op == "%") {
+            std::cout << "    movl %edx, %eax\n"; // reste
+        }
+    }
     return 0;
 }
 
-antlrcpp::Any CodeGenVisitor::visitExprMult(ifccParser::ExprMultContext *ctx)
+antlrcpp::Any CodeGenVisitor::visitExprRelational(ifccParser::ExprRelationalContext *ctx)
 {
-    this->visit(ctx->expr(0));
-    int tmp = allocTemp();
-    std::cout << "    movl %eax, " << tmp << "(%rbp)\n";
-    this->visit(ctx->expr(1));
-    std::cout << "    movl " << tmp << "(%rbp), %edx\n";
-    std::cout << "    imull %edx, %eax\n";
-    return 0;
-}
-
-antlrcpp::Any CodeGenVisitor::visitExprDiv(ifccParser::ExprDivContext *ctx)
-{
-    this->visit(ctx->expr(0));           // dividende -> %eax
-    int tmp = allocTemp();
-    std::cout << "    movl %eax, " << tmp << "(%rbp)\n";
-    this->visit(ctx->expr(1));           // diviseur -> %eax
-    std::cout << "    movl %eax, %ecx\n"; // diviseur dans %ecx
-    std::cout << "    movl " << tmp << "(%rbp), %eax\n"; // dividende dans %eax
-    std::cout << "    cltd\n";
-    std::cout << "    idivl %ecx\n";      // %eax = quotient
-    return 0;
-}
-
-antlrcpp::Any CodeGenVisitor::visitExprMod(ifccParser::ExprModContext *ctx)
-{
-    this->visit(ctx->expr(0));
-    int tmp = allocTemp();
-    std::cout << "    movl %eax, " << tmp << "(%rbp)\n";
-    this->visit(ctx->expr(1));
-    std::cout << "    movl %eax, %ecx\n";
-    std::cout << "    movl " << tmp << "(%rbp), %eax\n";
-    std::cout << "    cltd\n";
-    std::cout << "    idivl %ecx\n";
-    std::cout << "    movl %edx, %eax\n"; // reste dans %edx -> %eax
-    return 0;
-}
-
-antlrcpp::Any CodeGenVisitor::visitExprLt(ifccParser::ExprLtContext *ctx)
-{
+    std::string op = ctx->op->getText();
     this->visit(ctx->expr(0));
     int tmp = allocTemp();
     std::cout << "    movl %eax, " << tmp << "(%rbp)\n";
     this->visit(ctx->expr(1));
     std::cout << "    movl " << tmp << "(%rbp), %edx\n";
     std::cout << "    cmpl %eax, %edx\n";
-    std::cout << "    setl %al\n";
+    if (op == "<")       std::cout << "    setl %al\n";
+    else if (op == ">")  std::cout << "    setg %al\n";
+    else if (op == "<=") std::cout << "    setle %al\n";
+    else if (op == ">=") std::cout << "    setge %al\n";
     std::cout << "    movzbl %al, %eax\n";
     return 0;
 }
 
-antlrcpp::Any CodeGenVisitor::visitExprGt(ifccParser::ExprGtContext *ctx)
+antlrcpp::Any CodeGenVisitor::visitExprEquality(ifccParser::ExprEqualityContext *ctx)
 {
+    std::string op = ctx->op->getText();
     this->visit(ctx->expr(0));
     int tmp = allocTemp();
     std::cout << "    movl %eax, " << tmp << "(%rbp)\n";
     this->visit(ctx->expr(1));
     std::cout << "    movl " << tmp << "(%rbp), %edx\n";
     std::cout << "    cmpl %eax, %edx\n";
-    std::cout << "    setg %al\n";
+    if (op == "==") std::cout << "    sete %al\n";
+    else            std::cout << "    setne %al\n";
     std::cout << "    movzbl %al, %eax\n";
     return 0;
 }
 
-antlrcpp::Any CodeGenVisitor::visitExprLe(ifccParser::ExprLeContext *ctx)
+antlrcpp::Any CodeGenVisitor::visitExprBitand(ifccParser::ExprBitandContext *ctx)
 {
     this->visit(ctx->expr(0));
     int tmp = allocTemp();
     std::cout << "    movl %eax, " << tmp << "(%rbp)\n";
     this->visit(ctx->expr(1));
     std::cout << "    movl " << tmp << "(%rbp), %edx\n";
-    std::cout << "    cmpl %eax, %edx\n";
-    std::cout << "    setle %al\n";
-    std::cout << "    movzbl %al, %eax\n";
+    std::cout << "    andl %edx, %eax\n";
     return 0;
 }
 
-antlrcpp::Any CodeGenVisitor::visitExprGe(ifccParser::ExprGeContext *ctx)
+antlrcpp::Any CodeGenVisitor::visitExprBitxor(ifccParser::ExprBitxorContext *ctx)
 {
     this->visit(ctx->expr(0));
     int tmp = allocTemp();
     std::cout << "    movl %eax, " << tmp << "(%rbp)\n";
     this->visit(ctx->expr(1));
     std::cout << "    movl " << tmp << "(%rbp), %edx\n";
-    std::cout << "    cmpl %eax, %edx\n";
-    std::cout << "    setge %al\n";
-    std::cout << "    movzbl %al, %eax\n";
+    std::cout << "    xorl %edx, %eax\n";
     return 0;
 }
 
-antlrcpp::Any CodeGenVisitor::visitExprEq(ifccParser::ExprEqContext *ctx)
+antlrcpp::Any CodeGenVisitor::visitExprBitor(ifccParser::ExprBitorContext *ctx)
 {
     this->visit(ctx->expr(0));
     int tmp = allocTemp();
     std::cout << "    movl %eax, " << tmp << "(%rbp)\n";
     this->visit(ctx->expr(1));
     std::cout << "    movl " << tmp << "(%rbp), %edx\n";
-    std::cout << "    cmpl %eax, %edx\n";
-    std::cout << "    sete %al\n";
-    std::cout << "    movzbl %al, %eax\n";
+    std::cout << "    orl %edx, %eax\n";
     return 0;
 }
 
-antlrcpp::Any CodeGenVisitor::visitExprNeq(ifccParser::ExprNeqContext *ctx)
+antlrcpp::Any CodeGenVisitor::visitExprChar(ifccParser::ExprCharContext *ctx)
 {
-    this->visit(ctx->expr(0));
-    int tmp = allocTemp();
-    std::cout << "    movl %eax, " << tmp << "(%rbp)\n";
-    this->visit(ctx->expr(1));
-    std::cout << "    movl " << tmp << "(%rbp), %edx\n";
-    std::cout << "    cmpl %eax, %edx\n";
-    std::cout << "    setne %al\n";
-    std::cout << "    movzbl %al, %eax\n";
+    std::string text = ctx->CHAR()->getText(); // e.g. 'a' or '\n'
+    char c;
+    if (text[1] == '\\') {
+        switch (text[2]) {
+            case 'n':  c = '\n'; break;
+            case 't':  c = '\t'; break;
+            case 'r':  c = '\r'; break;
+            case '0':  c = '\0'; break;
+            case '\\': c = '\\'; break;
+            case '\'': c = '\''; break;
+            default:   c = text[2]; break;
+        }
+    } else {
+        c = text[1];
+    }
+    std::cout << "    movl $" << (int)c << ", %eax\n";
     return 0;
 }
 
