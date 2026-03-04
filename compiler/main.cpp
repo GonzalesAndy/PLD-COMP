@@ -9,6 +9,7 @@
 #include "generated/ifccBaseVisitor.h"
 
 #include "CodeGenVisitor.h"
+#include "CheckVisitor.h"
 
 using namespace antlr4;
 using namespace std;
@@ -31,7 +32,7 @@ int main(int argn, const char **argv)
       cerr << "usage: ifcc path/to/file.c" << endl ;
       exit(1);
   }
-  
+
   ANTLRInputStream input(in.str());
 
   ifccLexer lexer(&input);
@@ -49,7 +50,15 @@ int main(int argn, const char **argv)
   }
 
   
-  CodeGenVisitor v;
+  // Passe 1 : vérifications sémantiques
+  CheckVisitor check;
+  check.visit(tree);
+  if (check.hasError()) {
+      exit(1);
+  }
+
+  // Passe 2 : génération de code
+  CodeGenVisitor v(check.symbolTable);
   v.visit(tree);
 
   return 0;
