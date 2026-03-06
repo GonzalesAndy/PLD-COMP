@@ -8,8 +8,9 @@
 #include "generated/ifccParser.h"
 #include "generated/ifccBaseVisitor.h"
 
-#include "CodeGenVisitor.h"
+#include "IRGenVisitor.h"
 #include "CheckVisitor.h"
+#include "backend/x86_64/X86_64Backend.h"
 
 using namespace antlr4;
 using namespace std;
@@ -57,9 +58,11 @@ int main(int argn, const char **argv)
       exit(1);
   }
 
-  // Passe 2 : génération de code
-  CodeGenVisitor v(check.symbolTable);
-  v.visit(tree);
+  // Passe 2 : génération de code via IR
+  X86_64Backend backend;
+  IRGenVisitor irGen(&backend);
+  irGen.visit(tree);
+  irGen.getCFG()->gen_asm(std::cout);
 
   return 0;
 }

@@ -1,0 +1,117 @@
+#ifndef IR_H
+#define IR_H
+
+#include <vector>
+#include <string>
+#include <map>
+#include <iostream>
+
+#include "type.h"
+#include "backend/Backend.h"   // defines Operation enum and Backend interface
+
+class BasicBlock;
+class CFG;
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  IRInstr  –  one 3-address instruction
+// ─────────────────────────────────────────────────────────────────────────────
+class IRInstr {
+public:
+    /**
+     * Type alias so callers can still write IRInstr::Operation as a type.
+     * Values must be spelled  Operation::copy, Operation::add, etc.
+     *
+     * Params convention:
+     *   ldconst : {dest, "#const"}
+     *   copy    : {dest, src}
+     *   neg     : {dest, src}
+     *   not_    : {dest, src}
+     *   add/sub/mul/div/mod/band/bor/bxor : {dest, left, right}
+     *   cmp_*   : {dest, left, right}
+     *   ret     : {src}
+     */
+    using Operation = ::Operation;
+
+    IRInstr(BasicBlock* bb, Operation op, Type t, std::vector<std::string> params);
+
+    /** Delegates entirely to cfg->backend->emit_instr(). */
+    void gen_asm(std::ostream& o);
+
+private:
+    BasicBlock*              bb;
+    Operation                op;
+    Type                     t;
+    std::vector<std::string> params;
+};
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  BasicBlock
+// ─────────────────────────────────────────────────────────────────────────────
+/**
+ * A straight-line sequence of IRInstrs with at most two successors.
+ *
+ * Jump generation at the end of gen_asm():
+ *   exit_true == nullptr                        → emit epilogue (return)
+ *   exit_true != nullptr, exit_false == nullptr → unconditional jump
+ *   both non-null                               → conditional branch
+ */
+class BasicBlock {
+public:
+    BasicBlock(CFG* cfg, std::string entry_label);
+
+    void gen_asm(std::ostream& o);
+    void add_IRInstr(Operation op, Type t, std::vector<std::string> params);
+
+    BasicBlock*           exit_true;
+    BasicBlock*           exit_false;
+    std::string           label;
+    CFG*                  cfg;
+    std::vector<IRInstr*> instrs;
+    std::string           test_var_name;
+};
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  CFG  –  control-flow graph + symbol table for one function
+// ─────────────────────────────────────────────────────────────────────────────
+class CFG {
+public:
+    CFG(const std::string& funcName, Backend* backend);
+
+    std::string funcName;
+    Backend*    backend;   ///< active backend – swap to retarget
+
+    void add_bb(BasicBlock* bb);
+
+    // ── Assembly generation ──────────────────────────────────────────────────
+    void gen_asm(std::ostream& o);
+    void gen_asm_prologue(std::ostream& o);
+    void gen_asm_epilogue(std::ostream& o);
+
+    /** Variable / temp name → assembly address string via backend. */
+    std::string IR_reg_to_asm(const std::string& name);
+
+    // ── Symbol table ─────────────────────────────────────────────────────────
+    void        add_to_symbol_table(const std::string& name, Type t);
+    std::string create_new_tempvar(Type t);
+    int         get_var_index(const std::string& name);
+    Type        get_var_type(const std::string& name);
+
+    // ── Basic-block management ───────────────────────────────────────────────
+    std::string new_BB_name();
+    BasicBlock* current_bb;
+
+protected:
+    std::map<std::string, Type> SymbolType;
+    std::map<std::string, int>  SymbolIndex;
+    int nextFreeSymbolIndex;
+    int nextBBnumber;
+    int nextTempIndex;
+
+    std::vector<BasicBlock*> bbs;
+};
+
+
+#endif // IR_H

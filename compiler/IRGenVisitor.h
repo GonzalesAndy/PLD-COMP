@@ -1,0 +1,51 @@
+#pragma once
+
+#include "antlr4-runtime.h"
+#include "generated/ifccBaseVisitor.h"
+#include "IR.h"
+
+/**
+ * IRGenVisitor  –  AST → IR pass.
+ *
+ * Each expression visitor returns the name (std::string) of the CFG variable
+ * or temporary that holds the result, retrieved via std::any_cast<std::string>.
+ *
+ * After visit(tree), call getCFG()->gen_asm(std::cout) to emit assembly.
+ */
+class IRGenVisitor : public ifccBaseVisitor {
+public:
+    /** @param backend  The code-generation backend to use (e.g. X86_64Backend). */
+    explicit IRGenVisitor(Backend* backend);
+    ~IRGenVisitor();
+
+    CFG* getCFG() { return cfg; }
+
+    // ── Statements ────────────────────────────────────────────────────────────
+    virtual antlrcpp::Any visitProg(ifccParser::ProgContext *ctx) override;
+    virtual antlrcpp::Any visitReturn_stmt(ifccParser::Return_stmtContext *ctx) override;
+    virtual antlrcpp::Any visitAssign_stmt(ifccParser::Assign_stmtContext *ctx) override;
+    virtual antlrcpp::Any visitDeclarator(ifccParser::DeclaratorContext *ctx) override;
+
+    // ── Expressions (each returns std::string: name of result variable) ───────
+    virtual antlrcpp::Any visitExprConst(ifccParser::ExprConstContext *ctx) override;
+    virtual antlrcpp::Any visitExprChar(ifccParser::ExprCharContext *ctx) override;
+    virtual antlrcpp::Any visitExprId(ifccParser::ExprIdContext *ctx) override;
+    virtual antlrcpp::Any visitExprParen(ifccParser::ExprParenContext *ctx) override;
+    virtual antlrcpp::Any visitExprUnaryMinus(ifccParser::ExprUnaryMinusContext *ctx) override;
+    virtual antlrcpp::Any visitExprNot(ifccParser::ExprNotContext *ctx) override;
+    virtual antlrcpp::Any visitExprAddSub(ifccParser::ExprAddSubContext *ctx) override;
+    virtual antlrcpp::Any visitExprMulDivMod(ifccParser::ExprMulDivModContext *ctx) override;
+    virtual antlrcpp::Any visitExprRelational(ifccParser::ExprRelationalContext *ctx) override;
+    virtual antlrcpp::Any visitExprEquality(ifccParser::ExprEqualityContext *ctx) override;
+    virtual antlrcpp::Any visitExprBitand(ifccParser::ExprBitandContext *ctx) override;
+    virtual antlrcpp::Any visitExprBitxor(ifccParser::ExprBitxorContext *ctx) override;
+    virtual antlrcpp::Any visitExprBitor(ifccParser::ExprBitorContext *ctx) override;
+
+private:
+    CFG* cfg;
+
+    /** Evaluate both sub-expressions, return {leftVar, rightVar}. */
+    std::pair<std::string,std::string> evalBinary(
+        ifccParser::ExprContext* left,
+        ifccParser::ExprContext* right);
+};

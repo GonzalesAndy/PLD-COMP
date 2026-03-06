@@ -1,0 +1,118 @@
+#include "IR.h"
+
+IRInstr::IRInstr(BasicBlock* bb, Operation op, Type t, std::vector<std::string> params)
+    : bb(bb), op(op), t(t), params(params)
+{}
+
+void IRInstr::gen_asm(std::ostream& o)
+{
+    bb->cfg->backend->emit_instr(op, t, params, bb->cfg, o);
+}
+
+
+BasicBlock::BasicBlock(CFG* cfg, std::string entry_label)
+    : exit_true(nullptr), exit_false(nullptr),
+      label(entry_label), cfg(cfg)
+{}
+
+void BasicBlock::add_IRInstr(Operation op, Type t, std::vector<std::string> params)
+{
+    instrs.push_back(new IRInstr(this, op, t, params));
+}
+
+void BasicBlock::gen_asm(std::ostream& o)
+{
+    if (label != cfg->funcName) {
+        o << label << ":\n";
+    }
+
+    for (IRInstr* instr : instrs) {
+        instr->gen_asm(o);
+    }
+
+    if (exit_true == nullptr) {
+        // Exit block: emit the function epilogue.
+        cfg->backend->emit_epilogue(o);
+    } else if (exit_false == nullptr) {
+        // Unconditional jump to the single successor.
+        cfg->backend->emit_unconditional_jump(exit_true->label, o);
+    } else {
+        // Conditional branch.
+        cfg->backend->emit_conditional_branch(
+            cfg->IR_reg_to_asm(test_var_name),
+            exit_true->label,
+            exit_false->label,
+            o);
+    }
+}
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  CFG
+// ─────────────────────────────────────────────────────────────────────────────
+
+CFG::CFG(const std::string& funcName, Backend* backend)
+    : funcName(funcName), backend(backend), current_bb(nullptr),
+      nextFreeSymbolIndex(0), nextBBnumber(0), nextTempIndex(0)
+{
+    BasicBlock* entry = new BasicBlock(this, funcName);
+    add_bb(entry);
+    current_bb = entry;
+}
+
+void CFG::add_bb(BasicBlock* bb)
+{
+    bbs.push_back(bb);
+}
+
+void CFG::gen_asm(std::ostream& o)
+{
+    gen_asm_prologue(o);
+    for (BasicBlock* bb : bbs) {
+        bb->gen_asm(o);
+    }
+}
+
+void CFG::gen_asm_prologue(std::ostream& o)
+{
+    backend->emit_prologue(funcName, nextFreeSymbolIndex, o);
+}
+
+void CFG::gen_asm_epilogue(std::ostream& o)
+{
+    backend->emit_epilogue(o);
+}
+
+std::string CFG::IR_reg_to_asm(const std::string& name)
+{
+    return backend->var_to_addr(SymbolIndex.at(name));
+}
+
+void CFG::add_to_symbol_table(const std::string& name, Type t)
+{
+    SymbolType[name]  = t;
+    SymbolIndex[name] = nextFreeSymbolIndex;
+    nextFreeSymbolIndex += 4;
+}
+
+std::string CFG::create_new_tempvar(Type t)
+{
+    std::string name = "!tmp" + std::to_string(nextTempIndex++);
+    add_to_symbol_table(name, t);
+    return name;
+}
+
+int CFG::get_var_index(const std::string& name)
+{
+    return SymbolIndex.at(name);
+}
+
+Type CFG::get_var_type(const std::string& name)
+{
+    return SymbolType.at(name);
+}
+
+std::string CFG::new_BB_name()
+{
+    return "BB_" + std::to_string(nextBBnumber++);
+}

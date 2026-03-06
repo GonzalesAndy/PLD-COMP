@@ -1,0 +1,215 @@
+#include "X86_64Backend.h"
+#include "../../IR.h"   // for CFG::IR_reg_to_asm
+
+
+// Helpers
+std::string X86_64Backend::var_to_addr(int index) const
+{
+    return "-" + std::to_string(index + 4) + "(%rbp)";
+}
+
+std::string X86_64Backend::loc(const std::string& param, CFG* cfg) const
+{
+    if (!param.empty() && param[0] == '#')
+        return "$" + param.substr(1);   // immediate: #42 → $42
+    return cfg->IR_reg_to_asm(param);   // variable / temp -> stack address
+}
+
+void X86_64Backend::emit_instr(Operation op, Type t,
+                               const std::vector<std::string>& params,
+                               CFG* cfg, std::ostream& o)
+{
+    auto L = [&](int i) { return loc(params[i], cfg); };
+
+    switch (op) {
+
+    case Operation::ldconst:
+        o << "    movl $" << params[1].substr(1) << ", " << L(0) << "\n";
+        break;
+
+    case Operation::copy:
+        o << "    movl " << L(1) << ", %eax\n";
+        o << "    movl %eax, "  << L(0) << "\n";
+        break;
+
+    case Operation::neg:
+        o << "    movl " << L(1) << ", %eax\n";
+        o << "    negl %eax\n";
+        o << "    movl %eax, "  << L(0) << "\n";
+        break;
+
+    case Operation::not_:
+        o << "    movl " << L(1) << ", %eax\n";
+        o << "    cmpl $0, %eax\n";
+        o << "    sete %al\n";
+        o << "    movzbl %al, %eax\n";
+        o << "    movl %eax, "  << L(0) << "\n";
+        break;
+
+    case Operation::add:
+        o << "    movl " << L(1) << ", %eax\n";
+        o << "    movl " << L(2) << ", %ecx\n";
+        o << "    addl %ecx, %eax\n";
+        o << "    movl %eax, "  << L(0) << "\n";
+        break;
+
+    case Operation::sub:
+        o << "    movl " << L(1) << ", %eax\n";
+        o << "    movl " << L(2) << ", %ecx\n";
+        o << "    subl %ecx, %eax\n";
+        o << "    movl %eax, "  << L(0) << "\n";
+        break;
+
+    case Operation::mul:
+        o << "    movl " << L(1) << ", %eax\n";
+        o << "    movl " << L(2) << ", %ecx\n";
+        o << "    imull %ecx, %eax\n";
+        o << "    movl %eax, "  << L(0) << "\n";
+        break;
+
+    case Operation::div:
+        o << "    movl " << L(1) << ", %eax\n";
+        o << "    movl " << L(2) << ", %ecx\n";
+        o << "    cltd\n";
+        o << "    idivl %ecx\n";         // quotient %eax
+        o << "    movl %eax, "  << L(0) << "\n";
+        break;
+
+    case Operation::mod:
+        o << "    movl " << L(1) << ", %eax\n";
+        o << "    movl " << L(2) << ", %ecx\n";
+        o << "    cltd\n";
+        o << "    idivl %ecx\n";         // remainder %edx
+        o << "    movl %edx, "  << L(0) << "\n";
+        break;
+
+    case Operation::band:
+        o << "    movl " << L(1) << ", %eax\n";
+        o << "    movl " << L(2) << ", %ecx\n";
+        o << "    andl %ecx, %eax\n";
+        o << "    movl %eax, "  << L(0) << "\n";
+        break;
+
+    case Operation::bor:
+        o << "    movl " << L(1) << ", %eax\n";
+        o << "    movl " << L(2) << ", %ecx\n";
+        o << "    orl %ecx, %eax\n";
+        o << "    movl %eax, "  << L(0) << "\n";
+        break;
+
+    case Operation::bxor:
+        o << "    movl " << L(1) << ", %eax\n";
+        o << "    movl " << L(2) << ", %ecx\n";
+        o << "    xorl %ecx, %eax\n";
+        o << "    movl %eax, "  << L(0) << "\n";
+        break;
+
+    case Operation::cmp_eq:
+        o << "    movl " << L(1) << ", %eax\n";
+        o << "    movl " << L(2) << ", %ecx\n";
+        o << "    cmpl %ecx, %eax\n";
+        o << "    sete %al\n";
+        o << "    movzbl %al, %eax\n";
+        o << "    movl %eax, "  << L(0) << "\n";
+        break;
+
+    case Operation::cmp_ne:
+        o << "    movl " << L(1) << ", %eax\n";
+        o << "    movl " << L(2) << ", %ecx\n";
+        o << "    cmpl %ecx, %eax\n";
+        o << "    setne %al\n";
+        o << "    movzbl %al, %eax\n";
+        o << "    movl %eax, "  << L(0) << "\n";
+        break;
+
+    case Operation::cmp_lt:
+        o << "    movl " << L(1) << ", %eax\n";
+        o << "    movl " << L(2) << ", %ecx\n";
+        o << "    cmpl %ecx, %eax\n";
+        o << "    setl %al\n";
+        o << "    movzbl %al, %eax\n";
+        o << "    movl %eax, "  << L(0) << "\n";
+        break;
+
+    case Operation::cmp_le:
+        o << "    movl " << L(1) << ", %eax\n";
+        o << "    movl " << L(2) << ", %ecx\n";
+        o << "    cmpl %ecx, %eax\n";
+        o << "    setle %al\n";
+        o << "    movzbl %al, %eax\n";
+        o << "    movl %eax, "  << L(0) << "\n";
+        break;
+
+    case Operation::cmp_gt:
+        o << "    movl " << L(1) << ", %eax\n";
+        o << "    movl " << L(2) << ", %ecx\n";
+        o << "    cmpl %ecx, %eax\n";
+        o << "    setg %al\n";
+        o << "    movzbl %al, %eax\n";
+        o << "    movl %eax, "  << L(0) << "\n";
+        break;
+
+    case Operation::cmp_ge:
+        o << "    movl " << L(1) << ", %eax\n";
+        o << "    movl " << L(2) << ", %ecx\n";
+        o << "    cmpl %ecx, %eax\n";
+        o << "    setge %al\n";
+        o << "    movzbl %al, %eax\n";
+        o << "    movl %eax, "  << L(0) << "\n";
+        break;
+
+    case Operation::ret:
+        // Load return value into %eax; epilogue is emitted by BasicBlock.
+        o << "    movl " << L(0) << ", %eax\n";
+        break;
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Control flow
+// ─────────────────────────────────────────────────────────────────────────────
+
+void X86_64Backend::emit_unconditional_jump(const std::string& label,
+                                            std::ostream& o)
+{
+    o << "    jmp " << label << "\n";
+}
+
+void X86_64Backend::emit_conditional_branch(const std::string& test_addr,
+                                            const std::string& true_label,
+                                            const std::string& false_label,
+                                            std::ostream& o)
+{
+    // Jump to false branch when condition is zero; fall through to true branch.
+    o << "    cmpl $0, " << test_addr  << "\n";
+    o << "    je  "      << false_label << "\n";
+    o << "    jmp "      << true_label  << "\n";
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Prologue / epilogue
+// ─────────────────────────────────────────────────────────────────────────────
+
+void X86_64Backend::emit_prologue(const std::string& funcName,
+                                  int frameSize,
+                                  std::ostream& o)
+{
+#ifdef __APPLE__
+    o << "    .globl _" << funcName << "\n";
+    o << "_" << funcName << ":\n";
+#else
+    o << "    .globl " << funcName << "\n";
+    o << funcName << ":\n";
+#endif
+    o << "    pushq %rbp\n";
+    o << "    movq %rsp, %rbp\n";
+    if (frameSize > 0) {
+        o << "    subq $" << frameSize << ", %rsp\n";
+    }
+}
+
+void X86_64Backend::emit_epilogue(std::ostream& o)
+{
+    o << "    leave\n";
+    o << "    ret\n";
+}
