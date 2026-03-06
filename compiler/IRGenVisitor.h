@@ -3,6 +3,7 @@
 #include "antlr4-runtime.h"
 #include "generated/ifccBaseVisitor.h"
 #include "IR.h"
+#include "CheckVisitor.h"
 
 /**
  * IRGenVisitor  –  AST → IR pass.
@@ -14,8 +15,13 @@
  */
 class IRGenVisitor : public ifccBaseVisitor {
 public:
-    /** @param backend  The code-generation backend to use (e.g. X86_64Backend). */
-    explicit IRGenVisitor(Backend* backend);
+    /**
+     * @param backend  The code-generation backend to use (e.g. X86_64Backend).
+     * @param check    The completed CheckVisitor whose validated, ordered symbol
+     *                 table is used to pre-populate the CFG — eliminating the
+     *                 duplicate symbol table that would otherwise be rebuilt here.
+     */
+    IRGenVisitor(Backend* backend, const CheckVisitor& check);
     ~IRGenVisitor();
 
     CFG* getCFG() { return cfg; }

@@ -8,17 +8,11 @@ antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
     }
     this->visit(ctx->return_stmt());
 
-    // Variables déclarées mais jamais utilisées
-    for (auto &[name, offset] : symbolTable) {
+    // Warn about variables declared but never read.
+    for (auto &[name, declared] : symbolTable) {
         if (usedVars.find(name) == usedVars.end()) {
             std::cerr << "warning: variable '" << name << "' declared but never used\n";
         }
-    }
-
-    // Affichage debug de la table des symboles
-    std::cerr << "=== Symbol Table ===\n";
-    for (auto &[name, offset] : symbolTable) {
-        std::cerr << "  " << name << " -> " << offset << "(%rbp)\n";
     }
 
     return 0;
@@ -35,12 +29,14 @@ antlrcpp::Any CheckVisitor::visitDecl(ifccParser::DeclContext *ctx)
             return 0;
         }
 
-        nextOffset -= 4;
-        symbolTable[varName] = nextOffset;
-
+        // Visit the initialiser expression BEFORE inserting the variable so that
+        // a self-referencing declaration like  int x = x;  is caught as an error.
         if (decl->expr()) {
             this->visit(decl->expr());
         }
+
+        symbolTable[varName] = true;
+        declaredOrder.push_back(varName);
     }
     return 0;
 }

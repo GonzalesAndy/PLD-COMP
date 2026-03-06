@@ -3,6 +3,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <vector>
 
 #include "antlr4-runtime.h"
 #include "generated/ifccBaseVisitor.h"
@@ -16,10 +17,10 @@ class CheckVisitor : public ifccBaseVisitor {
         virtual antlrcpp::Any visitReturn_stmt(ifccParser::Return_stmtContext *ctx) override;
 
         bool hasError() const { return error; }
-        std::map<std::string, int> symbolTable;
+        std::vector<std::string> declaredOrder;
 
-    protected:
+    private:
+        std::map<std::string, bool> symbolTable;
         std::set<std::string> usedVars;
-        int nextOffset = 0;
         bool error = false;
 };

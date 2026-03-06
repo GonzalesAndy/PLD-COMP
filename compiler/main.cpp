@@ -60,7 +60,7 @@ int main(int argn, const char **argv)
 
   // Passe 2 : génération de code via IR
   X86_64Backend backend;
-  IRGenVisitor irGen(&backend);
+  IRGenVisitor irGen(&backend, check);
   irGen.visit(tree);
   irGen.getCFG()->gen_asm(std::cout);
 

@@ -6,9 +6,13 @@
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-IRGenVisitor::IRGenVisitor(Backend* backend)
+IRGenVisitor::IRGenVisitor(Backend* backend, const CheckVisitor& check)
     : cfg(new CFG("main", backend))
-{}
+{
+    for (const std::string& name : check.declaredOrder) {
+        cfg->add_to_symbol_table(name, Type::INT);
+    }
+}
 
 IRGenVisitor::~IRGenVisitor()
 {
@@ -29,9 +33,9 @@ antlrcpp::Any IRGenVisitor::visitProg(ifccParser::ProgContext *ctx)
 
 antlrcpp::Any IRGenVisitor::visitDeclarator(ifccParser::DeclaratorContext *ctx)
 {
+    // The symbol table was pre-populated from CheckVisitor; only emit the
+    // optional initialiser copy here.
     std::string name = ctx->ID()->getText();
-    cfg->add_to_symbol_table(name, Type::INT);
-
     if (ctx->expr()) {
         std::string src = VISIT_STR(ctx->expr());
         cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {name, src});

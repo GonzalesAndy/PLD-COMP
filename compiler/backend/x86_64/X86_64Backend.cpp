@@ -204,7 +204,8 @@ void X86_64Backend::emit_prologue(const std::string& funcName,
     o << "    pushq %rbp\n";
     o << "    movq %rsp, %rbp\n";
     if (frameSize > 0) {
-        o << "    subq $" << frameSize << ", %rsp\n";
+        int aligned = (frameSize + 15) & ~15;
+        o << "    subq $" << aligned << ", %rsp\n";
     }
 }
 
