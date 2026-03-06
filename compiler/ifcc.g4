@@ -21,6 +21,8 @@ expr : expr op=('*' | '/' | '%') expr  # exprMulDivMod
      | expr op='&'               expr  # exprBitand
      | expr op='^'               expr  # exprBitxor
      | expr op='|'               expr  # exprBitor
+     | expr op='&&'              expr  # exprLogicalAnd
+     | expr op='||'              expr  # exprLogicalOr
      | '!' expr                        # exprNot
      | '-' expr                        # exprUnaryMinus
      | '(' expr ')'                    # exprParen
