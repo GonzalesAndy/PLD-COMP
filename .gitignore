@@ -3,6 +3,7 @@ compiler/config.mk
 
 /compiler/build/
 /compiler/generated/
+compiler/.antlr/
 ifcc
 
 ifcc-test-output/
