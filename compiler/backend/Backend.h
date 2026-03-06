@@ -28,6 +28,11 @@ enum class Operation {
     cmp_gt,
     cmp_ge,
     ret,
+    /**
+     * call : {funcName, result_var, arg1, arg2, ...}
+     * result_var is "" for void calls.
+     */
+    call,
 };
 
 
