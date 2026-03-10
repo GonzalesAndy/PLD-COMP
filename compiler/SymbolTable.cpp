@@ -38,6 +38,11 @@ bool SymbolTable::declare(const std::string& name, Type t, std::string blockPref
     return true;
 }
 
+bool SymbolTable::declare(const std::string& name, Type t, int blockIndex)
+{
+    return declare(name, t, "anon_" + std::to_string(blockIndex));
+}
+
 bool SymbolTable::markUsed(const std::string& name)
 {
     auto it = scopeStack.find(name);
@@ -49,11 +54,6 @@ bool SymbolTable::markUsed(const std::string& name)
 }
 
 bool SymbolTable::isDeclared(const std::string& name) const
-{
-    return scopeStack.count(name) > 0;
-}
-
-bool SymbolTable::isDeclaredInCurrentScope(const std::string& name) const
 {
     return scopeStack.count(name) > 0;
 }

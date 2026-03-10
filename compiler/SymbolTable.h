@@ -54,6 +54,7 @@ public:
      *          current scope (the caller should emit a redeclaration error).
      */
     bool declare(const std::string& name, Type t, std::string blockPrefix);
+	bool declare(const std::string& name, Type t);
 
     /** Mark @p name as used (read).  Walks outward through all scopes.
      *  @returns false if the name was not found (use-before-declare). */
@@ -61,9 +62,6 @@ public:
 
     /** True iff @p name is visible in any enclosing scope. */
     bool isDeclared(const std::string& name) const;
-
-    /** True iff @p name is declared in the innermost scope only. */
-    bool isDeclaredInCurrentScope(const std::string& name) const;
 
     /**
      * Look up the symbol for @p name, searching from the innermost scope
