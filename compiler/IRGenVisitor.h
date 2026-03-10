@@ -61,6 +61,13 @@ public:
 private:
     CFG* cfg;
 
+    //Map les noms de variables à leurs valeurs constantes (pour propagation de constantes)
+    std::map<std::string,int> constValues;
+
+    bool isConstant(const std::string& varName) const;
+    int getConstantValue(const std::string& varName) const;
+    std::string makeConstant(int value) const;
+
     /** Evaluate both sub-expressions, return {leftVar, rightVar}. */
     std::pair<std::string,std::string> evalBinary(
         ifccParser::ExprContext* left,

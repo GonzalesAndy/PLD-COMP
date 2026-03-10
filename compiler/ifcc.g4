@@ -29,15 +29,15 @@ assign_stmt : ID '=' expr ';' ;
 
 return_stmt: RETURN expr ';' ;
 
-expr : expr op=('*' | '/' | '%') expr  # exprMulDivMod
+expr : '!' expr                        # exprNot
+     |'-' expr                         # exprUnaryMinus
+     |expr op=('*' | '/' | '%') expr   # exprMulDivMod
      | expr op=('+' | '-')       expr  # exprAddSub
      | expr op=('<' | '>')       expr  # exprRelational
      | expr op=('==' | '!=')     expr  # exprEquality
      | expr op='&'               expr  # exprBitand
      | expr op='^'               expr  # exprBitxor
      | expr op='|'               expr  # exprBitor
-     | '!' expr                        # exprNot
-     | '-' expr                        # exprUnaryMinus
      | '(' expr ')'                    # exprParen
      | ID                              # exprId
      | CONST                           # exprConst
