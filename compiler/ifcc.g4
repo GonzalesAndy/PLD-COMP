@@ -2,7 +2,15 @@ grammar ifcc;
 
 axiom : prog EOF ;
 
-prog : 'int' 'main' '(' ')' '{' (stmt)* return_stmt '}' ;
+prog : func_def+ ;
+
+func_def : return_type ID '(' param_list? ')' '{' (stmt)* return_stmt? '}' ;
+
+return_type : 'int' | 'void' ;
+
+param_list : param (',' param)* ;
+
+param : 'int' ID ;
 
 block : '{' (stmt)* '}' ;
 
@@ -15,7 +23,10 @@ stmt : assign_stmt
      | incr_decr_stmt
      | decl 
      | condition_stmt
+     | while_stmt
      ;
+
+while_stmt : 'while' '(' expr ')' block ;
 
 condition_stmt : 'if' '(' expr ')' block ('else' block)? ;
 
@@ -40,6 +51,7 @@ expr : '!' expr                        # exprNot
      | expr op='|'               expr  # exprBitor
      | expr op='&&'              expr  # exprLogicalAnd
      | expr op='||'              expr  # exprLogicalOr
+     | ID '(' (expr (',' expr)*)? ')'  # exprCall
      | '(' expr ')'                    # exprParen
      | ID                              # exprId
      | CONST                           # exprConst

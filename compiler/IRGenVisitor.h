@@ -24,14 +24,17 @@ public:
     IRGenVisitor(Backend* backend, const CheckVisitor& check);
     ~IRGenVisitor();
 
-    CFG* getCFG() { return cfg; }
+    /** Tous les CFG générés, un par fonction, dans l'ordre de déclaration. */
+    const std::vector<CFG*>& getCFGs() const { return cfgs; }
 
     // ── Statements ────────────────────────────────────────────────────────────
     virtual antlrcpp::Any visitProg(ifccParser::ProgContext *ctx) override;
+    virtual antlrcpp::Any visitFunc_def(ifccParser::Func_defContext *ctx) override;
     virtual antlrcpp::Any visitReturn_stmt(ifccParser::Return_stmtContext *ctx) override;
     virtual antlrcpp::Any visitAssign_stmt(ifccParser::Assign_stmtContext *ctx) override;
     virtual antlrcpp::Any visitDeclarator(ifccParser::DeclaratorContext *ctx) override;
     virtual antlrcpp::Any visitCondition_stmt(ifccParser::Condition_stmtContext *ctx) override;
+    virtual antlrcpp::Any visitWhile_stmt(ifccParser::While_stmtContext *ctx) override;
 
     // ── Expressions (each returns std::string: name of result variable) ───────
     virtual antlrcpp::Any visitExprConst(ifccParser::ExprConstContext *ctx) override;
@@ -47,6 +50,7 @@ public:
     virtual antlrcpp::Any visitExprBitand(ifccParser::ExprBitandContext *ctx) override;
     virtual antlrcpp::Any visitExprBitxor(ifccParser::ExprBitxorContext *ctx) override;
     virtual antlrcpp::Any visitExprBitor(ifccParser::ExprBitorContext *ctx) override;
+    virtual antlrcpp::Any visitExprCall(ifccParser::ExprCallContext *ctx) override;
     virtual antlrcpp::Any visitExprLogicalAnd(ifccParser::ExprLogicalAndContext *ctx) override;
     virtual antlrcpp::Any visitExprLogicalOr(ifccParser::ExprLogicalOrContext *ctx) override;
 
@@ -61,7 +65,10 @@ public:
 
 
 private:
+    Backend* backend;
+    const CheckVisitor& check;
     CFG* cfg;
+    std::vector<CFG*> cfgs;
 
     //Map les noms de variables à leurs valeurs constantes (pour propagation de constantes)
     std::map<std::string,int> constValues;

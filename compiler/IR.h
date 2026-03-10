@@ -30,6 +30,7 @@ public:
      *   add/sub/mul/div/mod/band/bor/bxor : {dest, left, right}
      *   cmp_*   : {dest, left, right}
      *   ret     : {src}
+     *   param   : {dest_var, "#i"}  – copie registre ABI i → dest_var (prologue)
      */
     using Operation = ::Operation;
 
@@ -78,7 +79,7 @@ public:
 // ─────────────────────────────────────────────────────────────────────────────
 class CFG {
 public:
-    CFG(const std::string& funcName, Backend* backend);
+    CFG(const std::string& funcName, Type returnType, const std::vector<std::pair<std::string,Type>>& funcParams, Backend* backend);
 
     std::string funcName;
     Backend*    backend;   ///< active backend – swap to retarget
@@ -104,6 +105,8 @@ public:
     BasicBlock* current_bb;
 
 protected:
+    Type returnType;
+    std::vector<std::pair<std::string, Type>> funcParams;
     std::map<std::string, Type> SymbolType;
     std::map<std::string, int>  SymbolIndex;
     int nextFreeSymbolIndex;
