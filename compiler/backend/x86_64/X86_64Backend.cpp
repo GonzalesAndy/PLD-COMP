@@ -163,6 +163,26 @@ void X86_64Backend::emit_instr(Operation op, Type t,
         o << "    movl " << L(0) << ", %eax\n";
         break;
 
+    case Operation::call: {
+        // params : {funcName, dest_var, arg0, arg1, ...}
+        // dest_var == "" pour les appels void
+        static const char* arg_regs[] = {
+            "%edi", "%esi", "%edx", "%ecx", "%r8d", "%r9d"
+        };
+        const std::string& callee = params[0];
+        const std::string& dest   = params[1];
+        // Charger les arguments dans les registres ABI
+        for (int i = 2; i < (int)params.size(); ++i) {
+            o << "    movl " << loc(params[i], cfg) << ", " << arg_regs[i - 2] << "\n";
+        }
+        o << "    call " << callee << "\n";
+        // Récupérer le résultat depuis %eax si non void
+        if (!dest.empty()) {
+            o << "    movl %eax, " << cfg->IR_reg_to_asm(dest) << "\n";
+        }
+        break;
+    }
+
     case Operation::param: {
         // Copie le i-ème registre ABI (32 bits) dans le slot pile dest.
         static const char* abi_regs[] = {
