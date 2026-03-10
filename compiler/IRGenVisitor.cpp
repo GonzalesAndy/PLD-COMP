@@ -9,15 +9,14 @@
 IRGenVisitor::IRGenVisitor(Backend* backend, const CheckVisitor& check)
     : cfg(new CFG("main", backend))
 {
-    for (const std::string& name : check.declaredOrder) {
-        cfg->add_to_symbol_table(name, Type::INT);
+    // Pre-populate the CFG symbol table with unique IR names
+    for (auto const& sym : check.declarations()) {
+        cfg->add_to_symbol_table(sym->blockPrefix, sym->type);
     }
 }
 
 IRGenVisitor::~IRGenVisitor()
 {
-    // CFG and its BasicBlocks / IRInstrs own their memory.
-    // For a simple single-function compiler the OS reclaims it on exit.
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -26,19 +25,38 @@ IRGenVisitor::~IRGenVisitor()
 
 antlrcpp::Any IRGenVisitor::visitProg(ifccParser::ProgContext *ctx)
 {
-    // Just walk all children; assembly is emitted later via cfg->gen_asm().
-    visitChildren(ctx);
+    symbols.enterScope(); // Global scope
+
+    for (auto decl : ctx->decl()) {
+        this->visit(decl);
+    }
+
+    symbols.enterScope(); // Main scope
+
+    for (auto stmt : ctx->stmt()) {
+        this->visit(stmt);
+    }
+    this->visit(ctx->return_stmt());
+
+    symbols.leaveScope(); // Main
+    symbols.leaveScope(); // Global
+
     return 0;
 }
 
 antlrcpp::Any IRGenVisitor::visitDeclarator(ifccParser::DeclaratorContext *ctx)
 {
-    // The symbol table was pre-populated from CheckVisitor; only emit the
-    // optional initialiser copy here.
-    std::string name = ctx->ID()->getText();
+    std::string varName = ctx->ID()->getText();
+    
+    // During IR gen, we MUST use the same unique IR names as in CheckVisitor
+    int currentIndex = symbols.getNextIndex();
+    std::string irName = varName + "_" + std::to_string(currentIndex);
+    
+    symbols.declare(varName, Type::INT, irName);
+
     if (ctx->expr()) {
         std::string src = VISIT_STR(ctx->expr());
-        cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {name, src});
+        cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {irName, src});
     }
     return 0;
 }
@@ -46,8 +64,9 @@ antlrcpp::Any IRGenVisitor::visitDeclarator(ifccParser::DeclaratorContext *ctx)
 antlrcpp::Any IRGenVisitor::visitAssign_stmt(ifccParser::Assign_stmtContext *ctx)
 {
     std::string name = ctx->ID()->getText();
+    std::string irName = symbols.lookup(name).blockPrefix;
     std::string src  = VISIT_STR(ctx->expr());
-    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {name, src});
+    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {irName, src});
     return 0;
 }
 
@@ -72,8 +91,7 @@ antlrcpp::Any IRGenVisitor::visitExprConst(ifccParser::ExprConstContext *ctx)
 
 antlrcpp::Any IRGenVisitor::visitExprChar(ifccParser::ExprCharContext *ctx)
 {
-    // Parse the character literal to its integer value.
-    std::string text = ctx->CHAR()->getText();  // e.g. 'a' or '\n'
+    std::string text = ctx->CHAR()->getText();
     int value = 0;
     if (text.size() >= 3) {
         if (text[1] == '\\' && text.size() >= 4) {
@@ -98,8 +116,9 @@ antlrcpp::Any IRGenVisitor::visitExprChar(ifccParser::ExprCharContext *ctx)
 
 antlrcpp::Any IRGenVisitor::visitExprId(ifccParser::ExprIdContext *ctx)
 {
-    // A variable is already in the symbol table — just return its name.
-    return antlrcpp::Any(ctx->ID()->getText());
+    std::string varName = ctx->ID()->getText();
+    std::string irName = symbols.lookup(varName).blockPrefix;
+    return antlrcpp::Any(irName);
 }
 
 antlrcpp::Any IRGenVisitor::visitExprParen(ifccParser::ExprParenContext *ctx)

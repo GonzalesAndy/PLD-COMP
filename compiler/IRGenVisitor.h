@@ -49,6 +49,7 @@ public:
 
 private:
     CFG* cfg;
+    SymbolTable symbols;
 
     /** Evaluate both sub-expressions, return {leftVar, rightVar}. */
     std::pair<std::string,std::string> evalBinary(

@@ -4,26 +4,30 @@
 
 void SymbolTable::enterScope()
 {
-    scopeStack.clear();
+    scopeStack.push_back({});
 }
 
-std::map<std::string, SymbolTable::Symbol> SymbolTable::leaveScope()
+std::map<std::string, SymbolTable::Symbol*> SymbolTable::leaveScope()
 {
     if (scopeStack.empty()) {
         throw std::runtime_error("leaveScope() called with no open scope");
     }
-    auto result = scopeStack;
-    scopeStack.clear();
+    auto result = scopeStack.back();
+    scopeStack.pop_back();
     return result;
 }
 
 // ── Declaration & lookup ──────────────────────────────────────────────────────
 
-bool SymbolTable::declare(const std::string& name, Type t, std::string blockPrefix)
+SymbolTable::Symbol* SymbolTable::declare(const std::string& name, Type t, std::string blockPrefix)
 {
+    if (scopeStack.empty()) {
+        enterScope(); 
+    }
+
     // Reject redeclaration in the current scope
-    if (scopeStack.count(name)) {
-        return false;
+    if (scopeStack.back().count(name)) {
+        return nullptr;
     }
 
     Symbol sym;
@@ -34,35 +38,47 @@ bool SymbolTable::declare(const std::string& name, Type t, std::string blockPref
     sym.depth       = currentDepth();
     sym.index       = nextIndex++;
 
-    scopeStack[name + "_" + blockPrefix] = sym;
-    return true;
+    allSymbols.push_back(sym);
+    Symbol* ptr = &allSymbols.back();
+    scopeStack.back()[name] = ptr;
+    return ptr;
 }
 
 bool SymbolTable::markUsed(const std::string& name)
 {
-    auto it = scopeStack.find(name);
-    if (it == scopeStack.end()) {
-        return false;
+    for (auto it = scopeStack.rbegin(); it != scopeStack.rend(); ++it) {
+        auto map_it = it->find(name);
+        if (map_it != it->end()) {
+            map_it->second->used = true;
+            return true;
+        }
     }
-    it->second.used = true;
-    return true;
+    return false;
 }
 
 bool SymbolTable::isDeclared(const std::string& name) const
 {
-    return scopeStack.count(name) > 0;
+    for (auto it = scopeStack.rbegin(); it != scopeStack.rend(); ++it) {
+        if (it->count(name)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool SymbolTable::isDeclaredInCurrentScope(const std::string& name) const
 {
-    return scopeStack.count(name) > 0;
+    if (scopeStack.empty()) return false;
+    return scopeStack.back().count(name) > 0;
 }
 
 const SymbolTable::Symbol& SymbolTable::lookup(const std::string& name) const
 {
-    auto it = scopeStack.find(name);
-    if (it == scopeStack.end()) {
-        throw std::runtime_error("Symbol not found: " + name);
+    for (auto it = scopeStack.rbegin(); it != scopeStack.rend(); ++it) {
+        auto map_it = it->find(name);
+        if (map_it != it->end()) {
+            return *(map_it->second);
+        }
     }
-    return it->second;
+    throw std::runtime_error("Symbol not found: " + name);
 }

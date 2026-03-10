@@ -2,6 +2,7 @@
 
 #include <map>
 #include <string>
+#include <list>
 #include <vector>
 #include <stdexcept>
 
@@ -44,16 +45,16 @@ public:
      * that scope (so the caller can warn on unused variables, etc.).
      * @throws std::runtime_error if called with no open scope.
      */
-    std::map<std::string, Symbol> leaveScope();
+    std::map<std::string, Symbol*> leaveScope();
 
     // ── Declaration & lookup ────────────────────────────────────────────────
 
     /**
      * Declare @p name in the current (innermost) scope.
-     * @returns false and does nothing if the name is already declared in the
-     *          current scope (the caller should emit a redeclaration error).
+     * @returns a pointer to the new symbol, or nullptr if already declared in
+     *          the current scope.
      */
-    bool declare(const std::string& name, Type t, std::string blockPrefix);
+    Symbol* declare(const std::string& name, Type t, std::string blockPrefix);
 
     /** Mark @p name as used (read).  Walks outward through all scopes.
      *  @returns false if the name was not found (use-before-declare). */
@@ -79,9 +80,15 @@ public:
 
     bool empty() const { return scopeStack.empty(); }
 
+    int getNextIndex() const { return nextIndex; }
+
 private:
+    // All symbols created, kept for pointer stability.
+    std::list<Symbol> allSymbols;
+
     // Index 0 = outermost scope; back() = innermost (current) scope.
-    std::map<std::string, Symbol> scopeStack;
+    // Each map points into elements of allSymbols.
+    std::vector<std::map<std::string, Symbol*>> scopeStack;
 
     int nextIndex = 0;   ///< monotonic counter for declaration order
 };
