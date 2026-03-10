@@ -2,7 +2,7 @@ grammar ifcc;
 
 axiom : prog EOF ;
 
-prog : 'int' 'main' '(' ')' '{' (stmt)* return_stmt '}' ;
+prog : decl* 'int' 'main' '(' ')' '{' (stmt)* return_stmt '}' ;
 
 decl : 'int' declarator (',' declarator)* ';' ;
 
