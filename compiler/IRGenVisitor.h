@@ -47,6 +47,8 @@ public:
     virtual antlrcpp::Any visitExprBitand(ifccParser::ExprBitandContext *ctx) override;
     virtual antlrcpp::Any visitExprBitxor(ifccParser::ExprBitxorContext *ctx) override;
     virtual antlrcpp::Any visitExprBitor(ifccParser::ExprBitorContext *ctx) override;
+    virtual antlrcpp::Any visitExprLogicalAnd(ifccParser::ExprLogicalAndContext *ctx) override;
+    virtual antlrcpp::Any visitExprLogicalOr(ifccParser::ExprLogicalOrContext *ctx) override;
 
     //Syntaxic Suger (++, += ...) operators
     virtual antlrcpp::Any visitCompound_assign_stmt(ifccParser::Compound_assign_stmtContext *ctx) override;

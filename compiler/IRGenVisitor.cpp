@@ -527,3 +527,19 @@ int IRGenVisitor::getConstantValue(const std::string& varName) const {
 std::string IRGenVisitor::makeConstant(int value) const {
     return "#" + std::to_string(value); 
 }
+
+antlrcpp::Any IRGenVisitor::visitExprLogicalAnd(ifccParser::ExprLogicalAndContext *ctx)
+{
+    auto [l, r] = evalBinary(ctx->expr(0), ctx->expr(1));
+    std::string dest = cfg->create_new_tempvar(Type::INT);
+    cfg->current_bb->add_IRInstr(Operation::land, Type::INT, {dest, l, r});
+    return antlrcpp::Any(dest);
+}
+
+antlrcpp::Any IRGenVisitor::visitExprLogicalOr(ifccParser::ExprLogicalOrContext *ctx)
+{
+    auto [l, r] = evalBinary(ctx->expr(0), ctx->expr(1));
+    std::string dest = cfg->create_new_tempvar(Type::INT);
+    cfg->current_bb->add_IRInstr(Operation::lor, Type::INT, {dest, l, r});
+    return antlrcpp::Any(dest);
+}
