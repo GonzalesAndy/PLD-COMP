@@ -36,7 +36,6 @@ public:
 
         // Table globale des fonctions déclarées {nom → signature}
         std::map<std::string, FuncSignature> funcTable;
-    bool hasError() const { return error; }
 
     /**
      * All declarations in the order they were encountered.
