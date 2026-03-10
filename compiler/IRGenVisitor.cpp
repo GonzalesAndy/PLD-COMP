@@ -209,3 +209,148 @@ antlrcpp::Any IRGenVisitor::visitExprBitor(ifccParser::ExprBitorContext *ctx)
     cfg->current_bb->add_IRInstr(Operation::bor, Type::INT, {dest, l, r});
     return antlrcpp::Any(dest);
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Compound Assignment Operators (+=, -=, *=, /=, %=, &=, |=, ^=)
+// ─────────────────────────────────────────────────────────────────────────────
+
+antlrcpp::Any IRGenVisitor::visitCompound_assign_stmt(ifccParser::Compound_assign_stmtContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    std::string rhs = VISIT_STR(ctx->expr());
+    std::string temp = cfg->create_new_tempvar(Type::INT);
+    
+    // Decompose: x op= y  →  temp = x op y; x = temp;
+    std::string op_text = ctx->op->getText();
+    Operation op;
+    
+    if (op_text == "+=") op = Operation::add;
+    else if (op_text == "-=") op = Operation::sub;
+    else if (op_text == "*=") op = Operation::mul;
+    else if (op_text == "/=") op = Operation::div;
+    else if (op_text == "%=") op = Operation::mod;
+    else if (op_text == "&=") op = Operation::band;
+    else if (op_text == "|=") op = Operation::bor;
+    else if (op_text == "^=") op = Operation::bxor;
+    else {
+        // Should never reach here if grammar is correct
+        op = Operation::add;
+    }
+    
+    cfg->current_bb->add_IRInstr(op, Type::INT, {temp, varName, rhs});
+    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {varName, temp});
+    
+    return 0;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Increment/Decrement Statements (++x; x++; --x; x--;)
+// ─────────────────────────────────────────────────────────────────────────────
+
+antlrcpp::Any IRGenVisitor::visitPreIncrDecrStmt(ifccParser::PreIncrDecrStmtContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    std::string op_text = ctx->children[0]->getText();  // "++" or "--"
+    
+    std::string one = cfg->create_new_tempvar(Type::INT);
+    std::string result = cfg->create_new_tempvar(Type::INT);
+    
+    cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {one, "#1"});
+    cfg->current_bb->add_IRInstr(
+        op_text == "++" ? Operation::add : Operation::sub,
+        Type::INT, {result, varName, one});
+    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {varName, result});
+    
+    return 0;
+}
+
+antlrcpp::Any IRGenVisitor::visitPostIncrDecrStmt(ifccParser::PostIncrDecrStmtContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    std::string op_text = ctx->children[1]->getText();  // "++" or "--"
+    
+    std::string one = cfg->create_new_tempvar(Type::INT);
+    std::string result = cfg->create_new_tempvar(Type::INT);
+    
+    cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {one, "#1"});
+    cfg->current_bb->add_IRInstr(
+        op_text == "++" ? Operation::add : Operation::sub,
+        Type::INT, {result, varName, one});
+    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {varName, result});
+    
+    return 0;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Increment/Decrement Expressions (++x, x++, --x, x--)
+// ─────────────────────────────────────────────────────────────────────────────
+
+antlrcpp::Any IRGenVisitor::visitExprPreIncr(ifccParser::ExprPreIncrContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    std::string one = cfg->create_new_tempvar(Type::INT);
+    std::string result = cfg->create_new_tempvar(Type::INT);
+    
+    cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {one, "#1"});
+    cfg->current_bb->add_IRInstr(Operation::add, Type::INT, {result, varName, one});
+    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {varName, result});
+    
+    // Return the new value
+    return antlrcpp::Any(result);
+}
+
+antlrcpp::Any IRGenVisitor::visitExprPreDecr(ifccParser::ExprPreDecrContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    std::string one = cfg->create_new_tempvar(Type::INT);
+    std::string result = cfg->create_new_tempvar(Type::INT);
+    
+    cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {one, "#1"});
+    cfg->current_bb->add_IRInstr(Operation::sub, Type::INT, {result, varName, one});
+    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {varName, result});
+    
+    // Return the new value
+    return antlrcpp::Any(result);
+}
+
+antlrcpp::Any IRGenVisitor::visitExprPostIncr(ifccParser::ExprPostIncrContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    // Save the old value first
+    std::string oldValue = cfg->create_new_tempvar(Type::INT);
+    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {oldValue, varName});
+    
+    // Increment the variable
+    std::string one = cfg->create_new_tempvar(Type::INT);
+    std::string newValue = cfg->create_new_tempvar(Type::INT);
+    
+    cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {one, "#1"});
+    cfg->current_bb->add_IRInstr(Operation::add, Type::INT, {newValue, varName, one});
+    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {varName, newValue});
+    
+    // Return the old value
+    return antlrcpp::Any(oldValue);
+}
+
+antlrcpp::Any IRGenVisitor::visitExprPostDecr(ifccParser::ExprPostDecrContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    // Save the old value first
+    std::string oldValue = cfg->create_new_tempvar(Type::INT);
+    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {oldValue, varName});
+    
+    // Decrement the variable
+    std::string one = cfg->create_new_tempvar(Type::INT);
+    std::string newValue = cfg->create_new_tempvar(Type::INT);
+    
+    cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {one, "#1"});
+    cfg->current_bb->add_IRInstr(Operation::sub, Type::INT, {newValue, varName, one});
+    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {varName, newValue});
+    
+    // Return the old value
+    return antlrcpp::Any(oldValue);
+}

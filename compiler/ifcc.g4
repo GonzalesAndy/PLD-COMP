@@ -8,7 +8,17 @@ decl : 'int' declarator (',' declarator)* ';' ;
 
 declarator : ID ('=' expr)? ;
 
-stmt : assign_stmt | decl ;
+stmt : assign_stmt 
+     | compound_assign_stmt 
+     | incr_decr_stmt
+     | decl 
+     ;
+
+compound_assign_stmt : ID op=('+=' | '-=' | '*=' | '/=' | '%=' | '&=' | '|=' | '^=') expr ';' ;
+
+incr_decr_stmt : ('++' | '--') ID ';'     # preIncrDecrStmt
+               | ID ('++' | '--') ';'     # postIncrDecrStmt
+               ;
 
 assign_stmt : ID '=' expr ';' ;
 
@@ -27,7 +37,12 @@ expr : expr op=('*' | '/' | '%') expr  # exprMulDivMod
      | ID                              # exprId
      | CONST                           # exprConst
      | CHAR                            # exprChar
+     | '++' ID                             # exprPreIncr
+     | '--' ID                             # exprPreDecr
+     | ID '++'                             # exprPostIncr
+     | ID '--'                             # exprPostDecr
      ;
+
 
 RETURN : 'return' ;
 CONST  : [0-9]+ ;
