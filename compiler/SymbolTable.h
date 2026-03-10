@@ -27,12 +27,11 @@ public:
     struct Symbol {
         Type        type;
         bool        used       = false;
-        std::string      name;       ///< source name (for error messages)
-        std::string      blockPrefix; ///< prefix for IR name (e.g. "x" or "x_1")
-        int         depth;      ///< nesting depth (0 = outermost scope)
-        int         index;
+        std::string name;       
+        std::string irName;     // Unique IR name, e.g. "a_1" or "a_0"
+        int         depth;      
     };
-
+    
     // ── Scope management ─────────────────────────────────────────────────────
 
     /** Open a new scope level (call on entering '{', if-branch, while body,
@@ -46,29 +45,32 @@ public:
      */
     std::map<std::string, Symbol> leaveScope();
 
-    // ── Declaration & lookup ────────────────────────────────────────────────
+    /**
+     * Declare a new variable in the current scope.
+     * @return true if declaration succeeded, false if name already exists in
+     *         the current scope (shadowing allowed, redeclaration not).
+     */
+    bool declare(const std::string& name, Type t, const std::string& irName = "");
 
     /**
-     * Declare @p name in the current (innermost) scope.
-     * @returns false and does nothing if the name is already declared in the
-     *          current scope (the caller should emit a redeclaration error).
+     * Mark a variable as used.  Silently succeeds if the variable is not
+     * declared (the frontend should ensure declarations exist).
      */
-    bool declare(const std::string& name, Type t);
-
-    /** Mark @p name as used (read).  Walks outward through all scopes.
-     *  @returns false if the name was not found (use-before-declare). */
     bool markUsed(const std::string& name);
 
-    /** True iff @p name is visible in any enclosing scope. */
+    /**
+     * Check whether a variable is declared in *any* accessible scope.
+     */
     bool isDeclared(const std::string& name) const;
 
-    /** True iff @p name is declared in the innermost scope only. */
+    /**
+     * Check whether a variable is declared in the *current* scope.
+     */
     bool isDeclaredInCurrentScope(const std::string& name) const;
 
     /**
-     * Look up the symbol for @p name, searching from the innermost scope
-     * outward.
-     * @throws std::runtime_error if not found.
+     * Look up a variable by name, walking scopes from innermost to outermost.
+     * @throws std::runtime_error if the variable is not declared in any scope.
      */
     const Symbol& lookup(const std::string& name) const;
 
@@ -80,8 +82,5 @@ public:
     bool empty() const { return scopeStack.empty(); }
 
 private:
-    // Index 0 = outermost scope; back() = innermost (current) scope.
-    std::map<std::string, Symbol> scopeStack;
-
-    int nextIndex = 0;   ///< monotonic counter for declaration order
+    std::vector<std::map<std::string, Symbol>> scopeStack;
 };

@@ -28,6 +28,7 @@ stmt : assign_stmt
      | while_stmt
      | return_stmt
      | expr_stmt
+     | block
      ;
 
 while_stmt : 'while' '(' expr ')' block ;

@@ -20,6 +20,7 @@ OBJECTS=build/ifccBaseVisitor.o \
 	build/main.o \
 	build/IRGenVisitor.o \
 	build/CheckVisitor.o \
+	build/SymbolTable.o \
 	build/IR.o \
 	build/X86_64Backend.o
 

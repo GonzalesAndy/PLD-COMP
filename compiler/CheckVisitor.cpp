@@ -62,20 +62,21 @@ antlrcpp::Any CheckVisitor::visitFunc_decl(ifccParser::Func_declContext *ctx)
 antlrcpp::Any CheckVisitor::visitFunc_def(ifccParser::Func_defContext *ctx)
 {
     // Réinitialiser la symbol table locale pour cette fonction
-    symbolTable.clear();
-    usedVars.clear();
+    symbolTable = SymbolTable();
     currentReturnType = parseType(ctx->return_type()->getText());
+
+    symbolTable.enterScope();
 
     // Enregistrer les paramètres comme variables locales
     if (ctx->param_list()) {
         for (auto p : ctx->param_list()->param()) {
             std::string name = p->ID()->getText();
-            if (symbolTable.count(name)) {
+            if (symbolTable.isDeclaredInCurrentScope(name)) {
                 std::cerr << "error: duplicate parameter '" << name << "'\n";
                 error = true;
             }
-            symbolTable[name] = true;
-            usedVars.insert(name); // un paramètre est implicitement "utilisé"
+            symbolTable.declare(name, Type::INT);
+            symbolTable.markUsed(name); // un paramètre est implicitement "utilisé"
         }
     }
 
@@ -88,8 +89,9 @@ antlrcpp::Any CheckVisitor::visitFunc_def(ifccParser::Func_defContext *ctx)
     }
 
     // Avertir sur les variables déclarées mais non lues
-    for (auto& [name, _] : symbolTable) {
-        if (usedVars.find(name) == usedVars.end()) {
+    auto topLevelVars = symbolTable.leaveScope();
+    for (auto& [name, sym] : topLevelVars) {
+        if (!sym.used) {
             std::cerr << "warning: variable '" << name << "' declared but never used\n";
         }
     }
@@ -97,11 +99,26 @@ antlrcpp::Any CheckVisitor::visitFunc_def(ifccParser::Func_defContext *ctx)
     return 0;
 }
 
+antlrcpp::Any CheckVisitor::visitBlock(ifccParser::BlockContext *ctx)
+{
+    symbolTable.enterScope();
+    for (auto stmt : ctx->stmt()) {
+        this->visit(stmt);
+    }
+    auto symbols = symbolTable.leaveScope();
+    for (auto& [name, sym] : symbols) {
+        if (!sym.used) {
+            std::cerr << "warning: variable '" << name << "' declared but never used\n";
+        }
+    }
+    return 0;
+}
+
 antlrcpp::Any CheckVisitor::visitDecl(ifccParser::DeclContext *ctx)
 {
     for (auto decl : ctx->declarator()) {
         std::string varName = decl->ID()->getText();
-        if (symbolTable.count(varName)) {
+        if (symbolTable.isDeclaredInCurrentScope(varName)) {
             std::cerr << "error: variable '" << varName << "' already declared\n";
             error = true;
             return 0;
@@ -109,7 +126,7 @@ antlrcpp::Any CheckVisitor::visitDecl(ifccParser::DeclContext *ctx)
         if (decl->expr()) {
             this->visit(decl->expr());
         }
-        symbolTable[varName] = true;
+        symbolTable.declare(varName, Type::INT);
     }
     return 0;
 }
@@ -117,7 +134,7 @@ antlrcpp::Any CheckVisitor::visitDecl(ifccParser::DeclContext *ctx)
 antlrcpp::Any CheckVisitor::visitAssign_stmt(ifccParser::Assign_stmtContext *ctx)
 {
     std::string lhs = ctx->ID()->getText();
-    if (!symbolTable.count(lhs)) {
+    if (!symbolTable.isDeclared(lhs)) {
         std::cerr << "error: variable '" << lhs << "' used but not declared\n";
         error = true;
         return 0;
@@ -129,12 +146,12 @@ antlrcpp::Any CheckVisitor::visitAssign_stmt(ifccParser::Assign_stmtContext *ctx
 antlrcpp::Any CheckVisitor::visitExprId(ifccParser::ExprIdContext *ctx)
 {
     std::string varName = ctx->ID()->getText();
-    if (!symbolTable.count(varName)) {
+    if (!symbolTable.isDeclared(varName)) {
         std::cerr << "error: variable '" << varName << "' used but not declared\n";
         error = true;
         return 0;
     }
-    usedVars.insert(varName);
+    symbolTable.markUsed(varName);
     return 0;
 }
 
@@ -187,7 +204,7 @@ antlrcpp::Any CheckVisitor::visitCondition_stmt(ifccParser::Condition_stmtContex
     this->visit(ctx->expr());
 
     for (auto block : ctx->block()) {
-        visitChildren(block);
+        this->visit(block);
     }
     return 0;
 }
@@ -195,7 +212,7 @@ antlrcpp::Any CheckVisitor::visitCondition_stmt(ifccParser::Condition_stmtContex
 antlrcpp::Any CheckVisitor::visitWhile_stmt(ifccParser::While_stmtContext *ctx)
 {
     this->visit(ctx->expr());
-    visitChildren(ctx->block());
+    this->visit(ctx->block());
     return 0;
 }
 
@@ -203,14 +220,14 @@ antlrcpp::Any CheckVisitor::visitCompound_assign_stmt(ifccParser::Compound_assig
 {
     std::string varName = ctx->ID()->getText();
     
-    if (!symbolTable.count(varName)) {
+    if (!symbolTable.isDeclared(varName)) {
         std::cerr << "error: variable '" << varName << "' used but not declared\n";
         error = true;
         return 0;
     }
     
     // Variable is both read and written in compound assignment
-    usedVars.insert(varName);
+    symbolTable.markUsed(varName);
     this->visit(ctx->expr());
     
     return 0;
@@ -220,13 +237,13 @@ antlrcpp::Any CheckVisitor::visitPreIncrDecrStmt(ifccParser::PreIncrDecrStmtCont
 {
     std::string varName = ctx->ID()->getText();
     
-    if (!symbolTable.count(varName)) {
+    if (!symbolTable.isDeclared(varName)) {
         std::cerr << "error: variable '" << varName << "' used but not declared\n";
         error = true;
         return 0;
     }
     
-    usedVars.insert(varName);
+    symbolTable.markUsed(varName);
     return 0;
 }
 
@@ -234,13 +251,13 @@ antlrcpp::Any CheckVisitor::visitPostIncrDecrStmt(ifccParser::PostIncrDecrStmtCo
 {
     std::string varName = ctx->ID()->getText();
     
-    if (!symbolTable.count(varName)) {
+    if (!symbolTable.isDeclared(varName)) {
         std::cerr << "error: variable '" << varName << "' used but not declared\n";
         error = true;
         return 0;
     }
     
-    usedVars.insert(varName);
+    symbolTable.markUsed(varName);
     return 0;
 }
 
@@ -248,13 +265,13 @@ antlrcpp::Any CheckVisitor::visitExprPreIncr(ifccParser::ExprPreIncrContext *ctx
 {
     std::string varName = ctx->ID()->getText();
     
-    if (!symbolTable.count(varName)) {
+    if (!symbolTable.isDeclared(varName)) {
         std::cerr << "error: variable '" << varName << "' used but not declared\n";
         error = true;
         return 0;
     }
     
-    usedVars.insert(varName);
+    symbolTable.markUsed(varName);
     return 0;
 }
 
@@ -262,13 +279,13 @@ antlrcpp::Any CheckVisitor::visitExprPreDecr(ifccParser::ExprPreDecrContext *ctx
 {
     std::string varName = ctx->ID()->getText();
     
-    if (!symbolTable.count(varName)) {
+    if (!symbolTable.isDeclared(varName)) {
         std::cerr << "error: variable '" << varName << "' used but not declared\n";
         error = true;
         return 0;
     }
     
-    usedVars.insert(varName);
+    symbolTable.markUsed(varName);
     return 0;
 }
 
@@ -276,13 +293,13 @@ antlrcpp::Any CheckVisitor::visitExprPostIncr(ifccParser::ExprPostIncrContext *c
 {
     std::string varName = ctx->ID()->getText();
     
-    if (!symbolTable.count(varName)) {
+    if (!symbolTable.isDeclared(varName)) {
         std::cerr << "error: variable '" << varName << "' used but not declared\n";
         error = true;
         return 0;
     }
     
-    usedVars.insert(varName);
+    symbolTable.markUsed(varName);
     return 0;
 }
 
@@ -290,12 +307,12 @@ antlrcpp::Any CheckVisitor::visitExprPostDecr(ifccParser::ExprPostDecrContext *c
 {
     std::string varName = ctx->ID()->getText();
     
-    if (!symbolTable.count(varName)) {
+    if (!symbolTable.isDeclared(varName)) {
         std::cerr << "error: variable '" << varName << "' used but not declared\n";
         error = true;
         return 0;
     }
     
-    usedVars.insert(varName);
+    symbolTable.markUsed(varName);
     return 0;
 }

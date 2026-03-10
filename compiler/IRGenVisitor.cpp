@@ -47,6 +47,8 @@ antlrcpp::Any IRGenVisitor::visitFunc_def(ifccParser::Func_defContext *ctx)
         this->visit(ctx->return_stmt());
     }
 
+    cfg->leaveScope(); // Balance constructor's enterScope
+
     return 0;
 }
 
@@ -60,13 +62,23 @@ antlrcpp::Any IRGenVisitor::visitFunc_decl(ifccParser::Func_declContext *ctx)
 //  Statements
 // ─────────────────────────────────────────────────────────────────────────────
 
+antlrcpp::Any IRGenVisitor::visitBlock(ifccParser::BlockContext *ctx)
+{
+    cfg->enterScope();
+    for (auto stmt : ctx->stmt()) {
+        this->visit(stmt);
+    }
+    cfg->leaveScope();
+    return 0;
+}
+
 antlrcpp::Any IRGenVisitor::visitDeclarator(ifccParser::DeclaratorContext *ctx)
 {
     std::string name = ctx->ID()->getText();
-    cfg->add_to_symbol_table(name, Type::INT);
+    std::string irName = cfg->add_to_symbol_table(name, Type::INT);
     if (ctx->expr()) {
         std::string src = VISIT_STR(ctx->expr());
-        cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {name, src});
+        cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {irName, src});
     }
     return 0;
 }
@@ -74,8 +86,9 @@ antlrcpp::Any IRGenVisitor::visitDeclarator(ifccParser::DeclaratorContext *ctx)
 antlrcpp::Any IRGenVisitor::visitAssign_stmt(ifccParser::Assign_stmtContext *ctx)
 {
     std::string name = ctx->ID()->getText();
+    std::string irName = cfg->get_var_ir_name(name);
     std::string src  = VISIT_STR(ctx->expr());
-    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {name, src});
+    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {irName, src});
     return 0;
 }
 
@@ -217,7 +230,8 @@ antlrcpp::Any IRGenVisitor::visitExprChar(ifccParser::ExprCharContext *ctx)
 
 antlrcpp::Any IRGenVisitor::visitExprId(ifccParser::ExprIdContext *ctx)
 {
-    return antlrcpp::Any(ctx->ID()->getText());
+    std::string sourceName = ctx->ID()->getText();
+    return antlrcpp::Any(cfg->get_var_ir_name(sourceName));
 }
 
 antlrcpp::Any IRGenVisitor::visitExprParen(ifccParser::ExprParenContext *ctx)
@@ -469,7 +483,7 @@ antlrcpp::Any IRGenVisitor::visitExprBitor(ifccParser::ExprBitorContext *ctx)
 
 antlrcpp::Any IRGenVisitor::visitCompound_assign_stmt(ifccParser::Compound_assign_stmtContext *ctx)
 {
-    std::string varName = ctx->ID()->getText();
+    std::string varName = cfg->get_var_ir_name(ctx->ID()->getText());
     std::string rhs = VISIT_STR(ctx->expr());
     std::string temp = cfg->create_new_tempvar(Type::INT);
     
@@ -502,7 +516,7 @@ antlrcpp::Any IRGenVisitor::visitCompound_assign_stmt(ifccParser::Compound_assig
 
 antlrcpp::Any IRGenVisitor::visitPreIncrDecrStmt(ifccParser::PreIncrDecrStmtContext *ctx)
 {
-    std::string varName = ctx->ID()->getText();
+    std::string varName = cfg->get_var_ir_name(ctx->ID()->getText());
     std::string op_text = ctx->children[0]->getText();  // "++" or "--"
     
     std::string one = cfg->create_new_tempvar(Type::INT);
@@ -519,7 +533,7 @@ antlrcpp::Any IRGenVisitor::visitPreIncrDecrStmt(ifccParser::PreIncrDecrStmtCont
 
 antlrcpp::Any IRGenVisitor::visitPostIncrDecrStmt(ifccParser::PostIncrDecrStmtContext *ctx)
 {
-    std::string varName = ctx->ID()->getText();
+    std::string varName = cfg->get_var_ir_name(ctx->ID()->getText());
     std::string op_text = ctx->children[1]->getText();  // "++" or "--"
     
     std::string one = cfg->create_new_tempvar(Type::INT);
@@ -540,7 +554,7 @@ antlrcpp::Any IRGenVisitor::visitPostIncrDecrStmt(ifccParser::PostIncrDecrStmtCo
 
 antlrcpp::Any IRGenVisitor::visitExprPreIncr(ifccParser::ExprPreIncrContext *ctx)
 {
-    std::string varName = ctx->ID()->getText();
+    std::string varName = cfg->get_var_ir_name(ctx->ID()->getText());
     
     std::string one = cfg->create_new_tempvar(Type::INT);
     std::string result = cfg->create_new_tempvar(Type::INT);
@@ -555,7 +569,7 @@ antlrcpp::Any IRGenVisitor::visitExprPreIncr(ifccParser::ExprPreIncrContext *ctx
 
 antlrcpp::Any IRGenVisitor::visitExprPreDecr(ifccParser::ExprPreDecrContext *ctx)
 {
-    std::string varName = ctx->ID()->getText();
+    std::string varName = cfg->get_var_ir_name(ctx->ID()->getText());
     
     std::string one = cfg->create_new_tempvar(Type::INT);
     std::string result = cfg->create_new_tempvar(Type::INT);
@@ -570,7 +584,7 @@ antlrcpp::Any IRGenVisitor::visitExprPreDecr(ifccParser::ExprPreDecrContext *ctx
 
 antlrcpp::Any IRGenVisitor::visitExprPostIncr(ifccParser::ExprPostIncrContext *ctx)
 {
-    std::string varName = ctx->ID()->getText();
+    std::string varName = cfg->get_var_ir_name(ctx->ID()->getText());
     
     // Save the old value first
     std::string oldValue = cfg->create_new_tempvar(Type::INT);
@@ -590,7 +604,7 @@ antlrcpp::Any IRGenVisitor::visitExprPostIncr(ifccParser::ExprPostIncrContext *c
 
 antlrcpp::Any IRGenVisitor::visitExprPostDecr(ifccParser::ExprPostDecrContext *ctx)
 {
-    std::string varName = ctx->ID()->getText();
+    std::string varName = cfg->get_var_ir_name(ctx->ID()->getText());
     
     // Save the old value first
     std::string oldValue = cfg->create_new_tempvar(Type::INT);

@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "type.h"
+#include "SymbolTable.h"
 #include "generated/ifccBaseVisitor.h"
 
 class CheckVisitor : public ifccBaseVisitor {
@@ -19,6 +20,7 @@ public:
         virtual antlrcpp::Any visitProg(ifccParser::ProgContext *ctx) override;
         virtual antlrcpp::Any visitFunc_def(ifccParser::Func_defContext *ctx) override;
         virtual antlrcpp::Any visitFunc_decl(ifccParser::Func_declContext *ctx) override;
+        virtual antlrcpp::Any visitBlock(ifccParser::BlockContext *ctx) override;
         virtual antlrcpp::Any visitDecl(ifccParser::DeclContext *ctx) override;
         virtual antlrcpp::Any visitAssign_stmt(ifccParser::Assign_stmtContext *ctx) override;
         virtual antlrcpp::Any visitExprId(ifccParser::ExprIdContext *ctx) override;
@@ -42,8 +44,7 @@ public:
 
 private:
         // Symbol table et état courant de la fonction visitée
-        std::map<std::string, bool> symbolTable;
-        std::set<std::string>       usedVars;
+        SymbolTable                 symbolTable;
         Type                        currentReturnType = Type::VOID;
         bool                        error = false;
 };
