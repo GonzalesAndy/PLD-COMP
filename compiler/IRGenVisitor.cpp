@@ -1,41 +1,63 @@
 #include "IRGenVisitor.h"
 #include <string>
 
-// Shorthand: extract std::string result from visiting an expression node.
 #define VISIT_STR(expr_ctx) std::any_cast<std::string>(visit(expr_ctx))
 
 // ─────────────────────────────────────────────────────────────────────────────
 
 IRGenVisitor::IRGenVisitor(Backend* backend, const CheckVisitor& check)
-    : cfg(new CFG("main", backend))
+    : backend(backend), check(check), cfg(nullptr)
+{}
+
+IRGenVisitor::~IRGenVisitor() {}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Programme
+// ─────────────────────────────────────────────────────────────────────────────
+
+antlrcpp::Any IRGenVisitor::visitProg(ifccParser::ProgContext *ctx)
 {
-    for (const std::string& name : check.declaredOrder) {
-        cfg->add_to_symbol_table(name, Type::INT);
-    }
+    // Chaque func_def crée son propre CFG via visitFunc_def.
+    visitChildren(ctx);
+    return 0;
 }
 
-IRGenVisitor::~IRGenVisitor()
+antlrcpp::Any IRGenVisitor::visitFunc_def(ifccParser::Func_defContext *ctx)
 {
-    // CFG and its BasicBlocks / IRInstrs own their memory.
-    // For a simple single-function compiler the OS reclaims it on exit.
+    std::string funcName = ctx->ID()->getText();
+    Type returnType = (ctx->return_type()->getText() == "void") ? Type::VOID : Type::INT;
+
+    // Construire la liste ordonnée des paramètres {nom, type}
+    std::vector<std::pair<std::string, Type>> params;
+    if (ctx->param_list()) {
+        for (auto p : ctx->param_list()->param()) {
+            params.push_back({p->ID()->getText(), Type::INT});
+        }
+    }
+
+    // Créer un CFG frais pour cette fonction
+    cfg = new CFG(funcName, returnType, params, backend);
+    cfgs.push_back(cfg);
+
+    // Visiter le corps (stmts + return optionnel)
+    for (auto stmt : ctx->stmt()) {
+        this->visit(stmt);
+    }
+    if (ctx->return_stmt()) {
+        this->visit(ctx->return_stmt());
+    }
+
+    return 0;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Statements
 // ─────────────────────────────────────────────────────────────────────────────
 
-antlrcpp::Any IRGenVisitor::visitProg(ifccParser::ProgContext *ctx)
-{
-    // Just walk all children; assembly is emitted later via cfg->gen_asm().
-    visitChildren(ctx);
-    return 0;
-}
-
 antlrcpp::Any IRGenVisitor::visitDeclarator(ifccParser::DeclaratorContext *ctx)
 {
-    // The symbol table was pre-populated from CheckVisitor; only emit the
-    // optional initialiser copy here.
     std::string name = ctx->ID()->getText();
+    cfg->add_to_symbol_table(name, Type::INT);
     if (ctx->expr()) {
         std::string src = VISIT_STR(ctx->expr());
         cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {name, src});
@@ -53,8 +75,11 @@ antlrcpp::Any IRGenVisitor::visitAssign_stmt(ifccParser::Assign_stmtContext *ctx
 
 antlrcpp::Any IRGenVisitor::visitReturn_stmt(ifccParser::Return_stmtContext *ctx)
 {
-    std::string src = VISIT_STR(ctx->expr());
-    cfg->current_bb->add_IRInstr(Operation::ret, Type::INT, {src});
+    if (ctx->expr()) {
+        std::string src = VISIT_STR(ctx->expr());
+        cfg->current_bb->add_IRInstr(Operation::ret, Type::INT, {src});
+    }
+    // void : pas d'instruction ret IR, le epilogue suffira
     return 0;
 }
 
@@ -116,8 +141,7 @@ antlrcpp::Any IRGenVisitor::visitExprConst(ifccParser::ExprConstContext *ctx)
 
 antlrcpp::Any IRGenVisitor::visitExprChar(ifccParser::ExprCharContext *ctx)
 {
-    // Parse the character literal to its integer value.
-    std::string text = ctx->CHAR()->getText();  // e.g. 'a' or '\n'
+    std::string text = ctx->CHAR()->getText();
     int value = 0;
     if (text.size() >= 3) {
         if (text[1] == '\\' && text.size() >= 4) {
@@ -144,7 +168,6 @@ antlrcpp::Any IRGenVisitor::visitExprChar(ifccParser::ExprCharContext *ctx)
 
 antlrcpp::Any IRGenVisitor::visitExprId(ifccParser::ExprIdContext *ctx)
 {
-    // A variable is already in the symbol table — just return its name.
     return antlrcpp::Any(ctx->ID()->getText());
 }
 
@@ -154,7 +177,38 @@ antlrcpp::Any IRGenVisitor::visitExprParen(ifccParser::ExprParenContext *ctx)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  Unary expressions
+//  Appel de fonction
+// ─────────────────────────────────────────────────────────────────────────────
+
+antlrcpp::Any IRGenVisitor::visitExprCall(ifccParser::ExprCallContext *ctx)
+{
+    std::string funcName = ctx->ID()->getText();
+
+    // Évaluer les arguments
+    std::vector<std::string> instrParams;
+    instrParams.push_back(funcName);
+
+    // Récupérer le type de retour depuis la table du CheckVisitor
+    Type retType = check.funcTable.at(funcName).returnType;
+
+    // Variable destination ("" si void)
+    std::string dest = "";
+    if (retType != Type::VOID) {
+        dest = cfg->create_new_tempvar(retType);
+    }
+    instrParams.push_back(dest);
+
+    for (auto arg : ctx->expr()) {
+        instrParams.push_back(VISIT_STR(arg));
+    }
+
+    cfg->current_bb->add_IRInstr(Operation::call, retType, instrParams);
+
+    return antlrcpp::Any(dest);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Unary
 // ─────────────────────────────────────────────────────────────────────────────
 
 antlrcpp::Any IRGenVisitor::visitExprUnaryMinus(ifccParser::ExprUnaryMinusContext *ctx)
@@ -190,21 +244,14 @@ antlrcpp::Any IRGenVisitor::visitExprNot(ifccParser::ExprNotContext *ctx)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  Binary helper
+//  Binary
 // ─────────────────────────────────────────────────────────────────────────────
 
 std::pair<std::string,std::string> IRGenVisitor::evalBinary(
-    ifccParser::ExprContext* left,
-    ifccParser::ExprContext* right)
+    ifccParser::ExprContext* left, ifccParser::ExprContext* right)
 {
-    std::string l = VISIT_STR(left);
-    std::string r = VISIT_STR(right);
-    return {l, r};
+    return {VISIT_STR(left), VISIT_STR(right)};
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-//  Binary expressions
-// ─────────────────────────────────────────────────────────────────────────────
 
 antlrcpp::Any IRGenVisitor::visitExprAddSub(ifccParser::ExprAddSubContext *ctx)
 {
@@ -253,8 +300,8 @@ antlrcpp::Any IRGenVisitor::visitExprMulDivMod(ifccParser::ExprMulDivModContext 
     std::string dest = cfg->create_new_tempvar(Type::INT);
     std::string op   = ctx->op->getText();
     Operation irop = (op == "*") ? Operation::mul
-                            : (op == "/") ? Operation::div
-                                          : Operation::mod;
+                   : (op == "/") ? Operation::div
+                                 : Operation::mod;
     cfg->current_bb->add_IRInstr(irop, Type::INT, {dest, l, r});
     return antlrcpp::Any(dest);
 }

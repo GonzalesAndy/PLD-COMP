@@ -24,10 +24,12 @@ public:
     IRGenVisitor(Backend* backend, const CheckVisitor& check);
     ~IRGenVisitor();
 
-    CFG* getCFG() { return cfg; }
+    /** Tous les CFG générés, un par fonction, dans l'ordre de déclaration. */
+    const std::vector<CFG*>& getCFGs() const { return cfgs; }
 
     // ── Statements ────────────────────────────────────────────────────────────
     virtual antlrcpp::Any visitProg(ifccParser::ProgContext *ctx) override;
+    virtual antlrcpp::Any visitFunc_def(ifccParser::Func_defContext *ctx) override;
     virtual antlrcpp::Any visitReturn_stmt(ifccParser::Return_stmtContext *ctx) override;
     virtual antlrcpp::Any visitAssign_stmt(ifccParser::Assign_stmtContext *ctx) override;
     virtual antlrcpp::Any visitDeclarator(ifccParser::DeclaratorContext *ctx) override;
@@ -47,6 +49,7 @@ public:
     virtual antlrcpp::Any visitExprBitand(ifccParser::ExprBitandContext *ctx) override;
     virtual antlrcpp::Any visitExprBitxor(ifccParser::ExprBitxorContext *ctx) override;
     virtual antlrcpp::Any visitExprBitor(ifccParser::ExprBitorContext *ctx) override;
+    virtual antlrcpp::Any visitExprCall(ifccParser::ExprCallContext *ctx) override;
 
     //Syntaxic Suger (++, += ...) operators
     virtual antlrcpp::Any visitCompound_assign_stmt(ifccParser::Compound_assign_stmtContext *ctx) override;
@@ -59,7 +62,10 @@ public:
 
 
 private:
-    CFG* cfg;
+    Backend*         backend;
+    const CheckVisitor& check;
+    std::vector<CFG*> cfgs;
+    CFG*             cfg = nullptr;  ///< CFG de la fonction en cours de visite
 
     //Map les noms de variables à leurs valeurs constantes (pour propagation de constantes)
     std::map<std::string,int> constValues;
