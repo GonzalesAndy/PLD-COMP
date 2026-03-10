@@ -58,6 +58,40 @@ antlrcpp::Any IRGenVisitor::visitReturn_stmt(ifccParser::Return_stmtContext *ctx
     return 0;
 }
 
+antlrcpp::Any IRGenVisitor::visitCondition_stmt(ifccParser::Condition_stmtContext *ctx)
+{
+    std::string cond = VISIT_STR(ctx->expr());
+    bool hasElse = ctx->block().size() == 2;
+
+    BasicBlock* then_bb    = new BasicBlock(cfg, cfg->new_BB_name());
+    BasicBlock* afterif_bb = new BasicBlock(cfg, cfg->new_BB_name());
+    BasicBlock* else_bb    = hasElse ? new BasicBlock(cfg, cfg->new_BB_name()) : nullptr;
+
+    cfg->current_bb->test_var_name = cond;
+    cfg->current_bb->exit_true     = then_bb;
+    cfg->current_bb->exit_false    = hasElse ? else_bb : afterif_bb;
+
+    cfg->add_bb(then_bb);
+    if (else_bb) cfg->add_bb(else_bb);
+    cfg->add_bb(afterif_bb);
+
+    cfg->current_bb = then_bb;
+    visit(ctx->block(0));
+    
+    cfg->current_bb->exit_true  = afterif_bb;
+    cfg->current_bb->exit_false = nullptr;
+
+    if (else_bb) {
+        cfg->current_bb = else_bb;
+        visit(ctx->block(1));
+        cfg->current_bb->exit_true  = afterif_bb;
+        cfg->current_bb->exit_false = nullptr;
+    }
+
+    cfg->current_bb = afterif_bb;
+    return 0;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 //  Leaf expressions
 // ─────────────────────────────────────────────────────────────────────────────

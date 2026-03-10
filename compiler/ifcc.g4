@@ -4,6 +4,8 @@ axiom : prog EOF ;
 
 prog : 'int' 'main' '(' ')' '{' (stmt)* return_stmt '}' ;
 
+block : '{' (stmt)* '}' ;
+
 decl : 'int' declarator (',' declarator)* ';' ;
 
 declarator : ID ('=' expr)? ;
@@ -12,7 +14,10 @@ stmt : assign_stmt
      | compound_assign_stmt 
      | incr_decr_stmt
      | decl 
+     | condition_stmt
      ;
+
+condition_stmt : 'if' '(' expr ')' block ('else' block)? ;
 
 compound_assign_stmt : ID op=('+=' | '-=' | '*=' | '/=' | '%=' | '&=' | '|=' | '^=') expr ';' ;
 
