@@ -158,10 +158,80 @@ void X86_64Backend::emit_instr(Operation op, Type t,
         o << "    movl %eax, "  << L(0) << "\n";
         break;
 
+    case Operation::land: {
+        static int land_counter = 0;
+        int id = land_counter++;
+        std::string lbl_false = ".Lland_false" + std::to_string(id);
+        std::string lbl_end   = ".Lland_end"   + std::to_string(id);
+        o << "    cmpl $0, " << L(1) << "\n";
+        o << "    je "       << lbl_false << "\n";
+        o << "    cmpl $0, " << L(2) << "\n";
+        o << "    je "       << lbl_false << "\n";
+        o << "    movl $1, %eax\n";
+        o << "    jmp "      << lbl_end << "\n";
+        o << lbl_false << ":\n";
+        o << "    movl $0, %eax\n";
+        o << lbl_end << ":\n";
+        o << "    movl %eax, " << L(0) << "\n";
+        break;
+    }
+    case Operation::lor: {
+        static int lor_counter = 0;
+        int id = lor_counter++;
+        std::string lbl_true  = ".Llor_true"  + std::to_string(id);
+        std::string lbl_false = ".Llor_false" + std::to_string(id);
+        std::string lbl_end   = ".Llor_end"   + std::to_string(id);
+        o << "    cmpl $0, " << L(1) << "\n";
+        o << "    jne "      << lbl_true << "\n";
+        o << "    cmpl $0, " << L(2) << "\n";
+        o << "    je "       << lbl_false << "\n";
+        o << lbl_true << ":\n";
+        o << "    movl $1, %eax\n";
+        o << "    jmp "      << lbl_end << "\n";
+        o << lbl_false << ":\n";
+        o << "    movl $0, %eax\n";
+        o << lbl_end << ":\n";
+        o << "    movl %eax, " << L(0) << "\n";
+        break;
+    }
+
+    
+
+
     case Operation::ret:
         // Load return value into %eax; epilogue is emitted by BasicBlock.
         o << "    movl " << L(0) << ", %eax\n";
         break;
+
+    case Operation::call: {
+        // params : {funcName, dest_var, arg0, arg1, ...}
+        // dest_var == "" pour les appels void
+        static const char* arg_regs[] = {
+            "%edi", "%esi", "%edx", "%ecx", "%r8d", "%r9d"
+        };
+        const std::string& callee = params[0];
+        const std::string& dest   = params[1];
+        // Charger les arguments dans les registres ABI
+        for (int i = 2; i < (int)params.size(); ++i) {
+            o << "    movl " << loc(params[i], cfg) << ", " << arg_regs[i - 2] << "\n";
+        }
+        o << "    call " << callee << "\n";
+        // Récupérer le résultat depuis %eax si non void
+        if (!dest.empty()) {
+            o << "    movl %eax, " << cfg->IR_reg_to_asm(dest) << "\n";
+        }
+        break;
+    }
+
+    case Operation::param: {
+        // Copie le i-ème registre ABI (32 bits) dans le slot pile dest.
+        static const char* abi_regs[] = {
+            "%edi", "%esi", "%edx", "%ecx", "%r8d", "%r9d"
+        };
+        int i = std::stoi(params[1].substr(1));   // "#i" → i
+        o << "    movl " << abi_regs[i] << ", " << L(0) << "\n";
+        break;
+    }
     }
 }
 

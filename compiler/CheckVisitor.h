@@ -3,16 +3,24 @@
 #include <string>
 #include <vector>
 
-#include "antlr4-runtime.h"
+#include "type.h"
 #include "generated/ifccBaseVisitor.h"
 #include "SymbolTable.h"
 
 class CheckVisitor : public ifccBaseVisitor {
-    public:
+public:
+        // Signature d'une fonction connue du compilateur
+        struct FuncSignature {
+            Type              returnType;
+            std::vector<Type> paramTypes;
+        };
+
         virtual antlrcpp::Any visitProg(ifccParser::ProgContext *ctx) override;
+        virtual antlrcpp::Any visitFunc_def(ifccParser::Func_defContext *ctx) override;
         virtual antlrcpp::Any visitDecl(ifccParser::DeclContext *ctx) override;
         virtual antlrcpp::Any visitAssign_stmt(ifccParser::Assign_stmtContext *ctx) override;
         virtual antlrcpp::Any visitExprId(ifccParser::ExprIdContext *ctx) override;
+        virtual antlrcpp::Any visitExprCall(ifccParser::ExprCallContext *ctx) override;
         virtual antlrcpp::Any visitReturn_stmt(ifccParser::Return_stmtContext *ctx) override;
         virtual antlrcpp::Any visitCondition_stmt(ifccParser::Condition_stmtContext *ctx) override;
         
@@ -24,7 +32,10 @@ class CheckVisitor : public ifccBaseVisitor {
         virtual antlrcpp::Any visitExprPostIncr(ifccParser::ExprPostIncrContext *ctx) override;
         virtual antlrcpp::Any visitExprPostDecr(ifccParser::ExprPostDecrContext *ctx) override;
 
+        bool hasError() const { return error; }
 
+        // Table globale des fonctions déclarées {nom → signature}
+        std::map<std::string, FuncSignature> funcTable;
     bool hasError() const { return error; }
 
     /**

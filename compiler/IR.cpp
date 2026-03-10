@@ -51,13 +51,30 @@ void BasicBlock::gen_asm(std::ostream& o)
 //  CFG
 // ─────────────────────────────────────────────────────────────────────────────
 
-CFG::CFG(const std::string& funcName, Backend* backend)
-    : funcName(funcName), backend(backend), current_bb(nullptr),
+CFG::CFG(const std::string&                              funcName,
+         Type                                            returnType,
+         const std::vector<std::pair<std::string,Type>>& funcParams,
+         Backend*                                        backend)
+    : funcName(funcName), returnType(returnType), funcParams(funcParams),
+      backend(backend), current_bb(nullptr),
       nextFreeSymbolIndex(0), nextBBnumber(0), nextTempIndex(0)
 {
+    // Allouer les paramètres EN PREMIER dans la symbol table
+    // pour qu'ils occupent les premiers slots de la pile.
+    for (const auto& [name, type] : funcParams) {
+        add_to_symbol_table(name, type);
+    }
+
     BasicBlock* entry = new BasicBlock(this, funcName);
     add_bb(entry);
     current_bb = entry;
+
+    // Émettre immédiatement les copies registre ABI → pile.
+    // Le bloc d'entrée est encore vide ici : les param sont garantis premiers.
+    for (int i = 0; i < (int)funcParams.size(); ++i) {
+        const auto& [name, type] = funcParams[i];
+        current_bb->add_IRInstr(Operation::param, type, {name, "#" + std::to_string(i)});
+    }
 }
 
 void CFG::add_bb(BasicBlock* bb)

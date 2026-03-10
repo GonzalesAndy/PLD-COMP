@@ -62,7 +62,9 @@ int main(int argn, const char **argv)
   X86_64Backend backend;
   IRGenVisitor irGen(&backend, check);
   irGen.visit(tree);
-  irGen.getCFG()->gen_asm(std::cout);
+  for (CFG* cfg : irGen.getCFGs()) {
+      cfg->gen_asm(std::cout);
+  }
 
   return 0;
 }
