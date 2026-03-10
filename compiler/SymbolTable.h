@@ -54,7 +54,7 @@ public:
      *          current scope (the caller should emit a redeclaration error).
      */
     bool declare(const std::string& name, Type t, std::string blockPrefix);
-	bool declare(const std::string& name, Type t);
+	bool declare(const std::string& name, Type t, int blockIndex);
 
     /** Mark @p name as used (read).  Walks outward through all scopes.
      *  @returns false if the name was not found (use-before-declare). */
