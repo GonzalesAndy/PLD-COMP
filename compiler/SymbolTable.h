@@ -27,8 +27,8 @@ public:
     struct Symbol {
         Type        type;
         bool        used       = false;
-        string      name;       ///< source name (for error messages)
-        string      blockPrefix; ///< prefix for IR name (e.g. "x" or "x_1")
+        std::string      name;       ///< source name (for error messages)
+        std::string      blockPrefix; ///< prefix for IR name (e.g. "x" or "x_1")
         int         depth;      ///< nesting depth (0 = outermost scope)
         int         index;
     };
