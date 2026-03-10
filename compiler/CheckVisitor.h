@@ -16,6 +16,7 @@ class CheckVisitor : public ifccBaseVisitor {
         virtual antlrcpp::Any visitExprId(ifccParser::ExprIdContext *ctx) override;
         virtual antlrcpp::Any visitReturn_stmt(ifccParser::Return_stmtContext *ctx) override;
         virtual antlrcpp::Any visitCondition_stmt(ifccParser::Condition_stmtContext *ctx) override;
+        virtual antlrcpp::Any visitWhile_stmt(ifccParser::While_stmtContext *ctx) override;
         
         virtual antlrcpp::Any visitCompound_assign_stmt(ifccParser::Compound_assign_stmtContext *ctx) override;
         virtual antlrcpp::Any visitPreIncrDecrStmt(ifccParser::PreIncrDecrStmtContext *ctx) override;

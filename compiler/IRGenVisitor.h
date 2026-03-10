@@ -32,6 +32,7 @@ public:
     virtual antlrcpp::Any visitAssign_stmt(ifccParser::Assign_stmtContext *ctx) override;
     virtual antlrcpp::Any visitDeclarator(ifccParser::DeclaratorContext *ctx) override;
     virtual antlrcpp::Any visitCondition_stmt(ifccParser::Condition_stmtContext *ctx) override;
+    virtual antlrcpp::Any visitWhile_stmt(ifccParser::While_stmtContext *ctx) override;
 
     // ── Expressions (each returns std::string: name of result variable) ───────
     virtual antlrcpp::Any visitExprConst(ifccParser::ExprConstContext *ctx) override;

@@ -84,6 +84,13 @@ antlrcpp::Any CheckVisitor::visitCondition_stmt(ifccParser::Condition_stmtContex
     return 0;
 }
 
+antlrcpp::Any CheckVisitor::visitWhile_stmt(ifccParser::While_stmtContext *ctx)
+{
+    this->visit(ctx->expr());
+    visitChildren(ctx->block());
+    return 0;
+}
+
 antlrcpp::Any CheckVisitor::visitCompound_assign_stmt(ifccParser::Compound_assign_stmtContext *ctx)
 {
     std::string varName = ctx->ID()->getText();

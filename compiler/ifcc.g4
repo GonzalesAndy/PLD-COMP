@@ -15,7 +15,10 @@ stmt : assign_stmt
      | incr_decr_stmt
      | decl 
      | condition_stmt
+     | while_stmt
      ;
+
+while_stmt : 'while' '(' expr ')' block ;
 
 condition_stmt : 'if' '(' expr ')' block ('else' block)? ;
 
