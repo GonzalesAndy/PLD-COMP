@@ -531,6 +531,18 @@ std::string IRGenVisitor::makeConstant(int value) const {
 antlrcpp::Any IRGenVisitor::visitExprLogicalAnd(ifccParser::ExprLogicalAndContext *ctx)
 {
     auto [l, r] = evalBinary(ctx->expr(0), ctx->expr(1));
+
+    if (!l.empty() && l[0] == '#') {
+        std::string tmp = cfg->create_new_tempvar(Type::INT);
+        cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {tmp, l});
+        l = tmp;
+    }
+    if (!r.empty() && r[0] == '#') {
+        std::string tmp = cfg->create_new_tempvar(Type::INT);
+        cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {tmp, r});
+        r = tmp;
+    }
+
     std::string dest = cfg->create_new_tempvar(Type::INT);
     cfg->current_bb->add_IRInstr(Operation::land, Type::INT, {dest, l, r});
     return antlrcpp::Any(dest);
@@ -539,6 +551,18 @@ antlrcpp::Any IRGenVisitor::visitExprLogicalAnd(ifccParser::ExprLogicalAndContex
 antlrcpp::Any IRGenVisitor::visitExprLogicalOr(ifccParser::ExprLogicalOrContext *ctx)
 {
     auto [l, r] = evalBinary(ctx->expr(0), ctx->expr(1));
+
+    if (!l.empty() && l[0] == '#') {
+        std::string tmp = cfg->create_new_tempvar(Type::INT);
+        cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {tmp, l});
+        l = tmp;
+    }
+    if (!r.empty() && r[0] == '#') {
+        std::string tmp = cfg->create_new_tempvar(Type::INT);
+        cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {tmp, r});
+        r = tmp;
+    }
+
     std::string dest = cfg->create_new_tempvar(Type::INT);
     cfg->current_bb->add_IRInstr(Operation::lor, Type::INT, {dest, l, r});
     return antlrcpp::Any(dest);
