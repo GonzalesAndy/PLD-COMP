@@ -46,7 +46,7 @@ public:
      */
     std::map<std::string, Symbol> leaveScope();
 
-    // ── Declaration & lookup ─────────────────────────────────────────────────
+    // ── Declaration & lookup ────────────────────────────────────────────────
 
     /**
      * Declare @p name in the current (innermost) scope.
