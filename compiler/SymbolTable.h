@@ -63,9 +63,6 @@ public:
     /** True iff @p name is visible in any enclosing scope. */
     bool isDeclared(const std::string& name) const;
 
-    /** True iff @p name is declared in the innermost scope only. */
-    bool isDeclaredInCurrentScope(const std::string& name) const;
-
     /**
      * Look up the symbol for @p name, searching from the innermost scope
      * outward.
