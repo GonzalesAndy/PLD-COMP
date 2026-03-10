@@ -162,6 +162,16 @@ void X86_64Backend::emit_instr(Operation op, Type t,
         // Load return value into %eax; epilogue is emitted by BasicBlock.
         o << "    movl " << L(0) << ", %eax\n";
         break;
+
+    case Operation::param: {
+        // Copie le i-ème registre ABI (32 bits) dans le slot pile dest.
+        static const char* abi_regs[] = {
+            "%edi", "%esi", "%edx", "%ecx", "%r8d", "%r9d"
+        };
+        int i = std::stoi(params[1].substr(1));   // "#i" → i
+        o << "    movl " << abi_regs[i] << ", " << L(0) << "\n";
+        break;
+    }
     }
 }
 
