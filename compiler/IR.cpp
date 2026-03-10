@@ -131,5 +131,5 @@ Type CFG::get_var_type(const std::string& name)
 
 std::string CFG::new_BB_name()
 {
-    return "BB_" + std::to_string(nextBBnumber++);
+    return funcName + "_BB_" + std::to_string(nextBBnumber++);
 }

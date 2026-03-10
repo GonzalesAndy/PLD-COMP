@@ -50,6 +50,12 @@ antlrcpp::Any IRGenVisitor::visitFunc_def(ifccParser::Func_defContext *ctx)
     return 0;
 }
 
+antlrcpp::Any IRGenVisitor::visitFunc_decl(ifccParser::Func_declContext *ctx)
+{
+    // Forward declarations: nothing to generate
+    return 0;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 //  Statements
 // ─────────────────────────────────────────────────────────────────────────────
@@ -79,7 +85,16 @@ antlrcpp::Any IRGenVisitor::visitReturn_stmt(ifccParser::Return_stmtContext *ctx
         std::string src = VISIT_STR(ctx->expr());
         cfg->current_bb->add_IRInstr(Operation::ret, Type::INT, {src});
     }
-    // void : pas d'instruction ret IR, le epilogue suffira
+    // Terminate the current BB: exit_true=nullptr triggers epilogue emission
+    cfg->current_bb->exit_true  = nullptr;
+    cfg->current_bb->exit_false = nullptr;
+
+    // Create a new (unreachable) BB so subsequent code in the same block
+    // doesn't corrupt the return BB.
+    BasicBlock* dead = new BasicBlock(cfg, cfg->new_BB_name());
+    cfg->add_bb(dead);
+    cfg->current_bb = dead;
+
     return 0;
 }
 
@@ -343,24 +358,33 @@ antlrcpp::Any IRGenVisitor::visitExprMulDivMod(ifccParser::ExprMulDivModContext 
 antlrcpp::Any IRGenVisitor::visitExprRelational(ifccParser::ExprRelationalContext *ctx)
 {
     auto [l, r] = evalBinary(ctx->expr(0), ctx->expr(1));
+    std::string opText = ctx->op->getText();
 
     //Ajout Propagation de constantes
     if(isConstant(l) && isConstant(r)) {
         int leftVal = getConstantValue(l);
         int rightVal = getConstantValue(r);
         int result;
-        if(ctx->op->getText() == "<") {
+        if(opText == "<") {
             result = (leftVal < rightVal) ? 1 : 0;
-        } else {
+        } else if(opText == ">") {
             result = (leftVal > rightVal) ? 1 : 0;
+        } else if(opText == "<=") {
+            result = (leftVal <= rightVal) ? 1 : 0;
+        } else {
+            result = (leftVal >= rightVal) ? 1 : 0;
         }
         return antlrcpp::Any(makeConstant(result));
     }
 
+    Operation op;
+    if (opText == "<")       op = Operation::cmp_lt;
+    else if (opText == ">")  op = Operation::cmp_gt;
+    else if (opText == "<=") op = Operation::cmp_le;
+    else                     op = Operation::cmp_ge;
+
     std::string dest = cfg->create_new_tempvar(Type::INT);
-    cfg->current_bb->add_IRInstr(
-        ctx->op->getText() == "<" ? Operation::cmp_lt : Operation::cmp_gt,
-        Type::INT, {dest, l, r});
+    cfg->current_bb->add_IRInstr(op, Type::INT, {dest, l, r});
     return antlrcpp::Any(dest);
 }
 

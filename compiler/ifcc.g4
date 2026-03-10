@@ -2,9 +2,11 @@ grammar ifcc;
 
 axiom : prog EOF ;
 
-prog : func_def+ ;
+prog : (func_def | func_decl)+ ;
 
 func_def : return_type ID '(' param_list? ')' '{' (stmt)* return_stmt? '}' ;
+
+func_decl : return_type ID '(' param_list? ')' ';' ;
 
 return_type : 'int' | 'void' ;
 
@@ -24,6 +26,8 @@ stmt : assign_stmt
      | decl 
      | condition_stmt
      | while_stmt
+     | return_stmt
+     | expr_stmt
      ;
 
 while_stmt : 'while' '(' expr ')' block ;
@@ -40,26 +44,28 @@ assign_stmt : ID '=' expr ';' ;
 
 return_stmt: RETURN expr ';' ;
 
-expr : '!' expr                        # exprNot
-     |'-' expr                         # exprUnaryMinus
-     |expr op=('*' | '/' | '%') expr   # exprMulDivMod
-     | expr op=('+' | '-')       expr  # exprAddSub
-     | expr op=('<' | '>')       expr  # exprRelational
-     | expr op=('==' | '!=')     expr  # exprEquality
-     | expr op='&'               expr  # exprBitand
-     | expr op='^'               expr  # exprBitxor
-     | expr op='|'               expr  # exprBitor
-     | expr op='&&'              expr  # exprLogicalAnd
-     | expr op='||'              expr  # exprLogicalOr
-     | ID '(' (expr (',' expr)*)? ')'  # exprCall
-     | '(' expr ')'                    # exprParen
-     | ID                              # exprId
-     | CONST                           # exprConst
-     | CHAR                            # exprChar
-     | '++' ID                             # exprPreIncr
-     | '--' ID                             # exprPreDecr
-     | ID '++'                             # exprPostIncr
-     | ID '--'                             # exprPostDecr
+expr_stmt : expr ';' ;
+
+expr : '!' expr                              # exprNot
+     |'-' expr                               # exprUnaryMinus
+     |expr op=('*' | '/' | '%') expr         # exprMulDivMod
+     | expr op=('+' | '-')       expr        # exprAddSub
+     | expr op=('<' | '>' | '<=' | '>=') expr # exprRelational
+     | expr op=('==' | '!=')     expr        # exprEquality
+     | expr op='&'               expr        # exprBitand
+     | expr op='^'               expr        # exprBitxor
+     | expr op='|'               expr        # exprBitor
+     | expr op='&&'              expr        # exprLogicalAnd
+     | expr op='||'              expr        # exprLogicalOr
+     | ID '(' (expr (',' expr)*)? ')'        # exprCall
+     | '(' expr ')'                          # exprParen
+     | ID                                    # exprId
+     | CONST                                 # exprConst
+     | CHAR                                  # exprChar
+     | '++' ID                               # exprPreIncr
+     | '--' ID                               # exprPreDecr
+     | ID '++'                               # exprPostIncr
+     | ID '--'                               # exprPostDecr
      ;
 
 

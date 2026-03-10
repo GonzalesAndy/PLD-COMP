@@ -9,7 +9,21 @@ static Type parseType(const std::string& s)
 
 antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
 {
-    // Passe 1 : enregistrer toutes les signatures avant de visiter les corps
+    // Passe 1 : enregistrer toutes les signatures (déclarations + définitions)
+    for (auto decl : ctx->func_decl()) {
+        std::string name = decl->ID()->getText();
+        FuncSignature sig;
+        sig.returnType = parseType(decl->return_type()->getText());
+        if (decl->param_list()) {
+            for (auto p : decl->param_list()->param()) {
+                sig.paramTypes.push_back(Type::INT);
+            }
+        }
+        if (!funcTable.count(name)) {
+            funcTable[name] = sig;
+        }
+    }
+
     for (auto func : ctx->func_def()) {
         std::string name = func->ID()->getText();
         FuncSignature sig;
@@ -20,11 +34,9 @@ antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
             }
         }
         if (funcTable.count(name)) {
-            std::cerr << "error: function '" << name << "' already defined\n";
-            error = true;
-        } else {
-            funcTable[name] = sig;
+            // Already declared: check consistency (could add checks here)
         }
+        funcTable[name] = sig;
     }
 
     // Vérifier qu'un main int existe
@@ -38,6 +50,12 @@ antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
         this->visit(func);
     }
 
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitFunc_decl(ifccParser::Func_declContext *ctx)
+{
+    // Already processed in visitProg pass 1
     return 0;
 }
 

@@ -30,6 +30,7 @@ public:
     // ── Statements ────────────────────────────────────────────────────────────
     virtual antlrcpp::Any visitProg(ifccParser::ProgContext *ctx) override;
     virtual antlrcpp::Any visitFunc_def(ifccParser::Func_defContext *ctx) override;
+    virtual antlrcpp::Any visitFunc_decl(ifccParser::Func_declContext *ctx) override;
     virtual antlrcpp::Any visitReturn_stmt(ifccParser::Return_stmtContext *ctx) override;
     virtual antlrcpp::Any visitAssign_stmt(ifccParser::Assign_stmtContext *ctx) override;
     virtual antlrcpp::Any visitDeclarator(ifccParser::DeclaratorContext *ctx) override;
