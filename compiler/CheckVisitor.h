@@ -2,15 +2,14 @@
 
 #include <map>
 #include <set>
-#include <map>
-#include <set>
 #include <string>
 #include <vector>
 
 #include "type.h"
 #include "generated/ifccBaseVisitor.h"
 
-    public:
+class CheckVisitor : public ifccBaseVisitor {
+public:
         // Signature d'une fonction connue du compilateur
         struct FuncSignature {
             Type              returnType;
@@ -34,15 +33,15 @@
         virtual antlrcpp::Any visitExprPostIncr(ifccParser::ExprPostIncrContext *ctx) override;
         virtual antlrcpp::Any visitExprPostDecr(ifccParser::ExprPostDecrContext *ctx) override;
 
-
         bool hasError() const { return error; }
-};
+
         // Table globale des fonctions déclarées {nom → signature}
         std::map<std::string, FuncSignature> funcTable;
 
-    private:
+private:
         // Symbol table et état courant de la fonction visitée
         std::map<std::string, bool> symbolTable;
         std::set<std::string>       usedVars;
         Type                        currentReturnType = Type::VOID;
         bool                        error = false;
+};

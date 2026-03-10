@@ -48,6 +48,7 @@ expr : '!' expr                        # exprNot
      | expr op='|'               expr  # exprBitor
      | expr op='&&'              expr  # exprLogicalAnd
      | expr op='||'              expr  # exprLogicalOr
+     | ID '(' (expr (',' expr)*)? ')'  # exprCall
      | '(' expr ')'                    # exprParen
      | ID                              # exprId
      | CONST                           # exprConst

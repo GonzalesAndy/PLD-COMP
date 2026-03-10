@@ -64,7 +64,10 @@ public:
 
 
 private:
+    Backend* backend;
+    const CheckVisitor& check;
     CFG* cfg;
+    std::vector<CFG*> cfgs;
 
     //Map les noms de variables à leurs valeurs constantes (pour propagation de constantes)
     std::map<std::string,int> constValues;
