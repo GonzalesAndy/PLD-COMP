@@ -117,6 +117,40 @@ antlrcpp::Any IRGenVisitor::visitCondition_stmt(ifccParser::Condition_stmtContex
     return 0;
 }
 
+antlrcpp::Any IRGenVisitor::visitWhile_stmt(ifccParser::While_stmtContext *ctx)
+{
+    BasicBlock* cond_bb       = new BasicBlock(cfg, cfg->new_BB_name());
+    BasicBlock* body_bb       = new BasicBlock(cfg, cfg->new_BB_name());
+    BasicBlock* afterwhile_bb = new BasicBlock(cfg, cfg->new_BB_name());
+
+    // Unconditional jump to condition check.
+    cfg->current_bb->exit_true  = cond_bb;
+    cfg->current_bb->exit_false = nullptr;
+
+    cfg->add_bb(cond_bb);
+    cfg->add_bb(body_bb);
+    cfg->add_bb(afterwhile_bb);
+
+    // Condition block.
+    cfg->current_bb = cond_bb;
+    std::string cond = VISIT_STR(ctx->expr());
+    cfg->current_bb->test_var_name = cond;
+    cfg->current_bb->exit_true     = body_bb;
+    cfg->current_bb->exit_false    = afterwhile_bb;
+
+    // Body block.
+    cfg->current_bb = body_bb;
+    visit(ctx->block());
+
+    // Jump back to condition check.
+    cfg->current_bb->exit_true  = cond_bb;
+    cfg->current_bb->exit_false = nullptr;
+
+    // Continue with code after while loop.
+    cfg->current_bb = afterwhile_bb;
+    return 0;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 //  Leaf expressions
 // ─────────────────────────────────────────────────────────────────────────────
