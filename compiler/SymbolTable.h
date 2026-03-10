@@ -53,7 +53,7 @@ public:
      * @returns false and does nothing if the name is already declared in the
      *          current scope (the caller should emit a redeclaration error).
      */
-    bool declare(const std::string& name, Type t);
+    bool declare(const std::string& name, Type t, std::string blockPrefix);
 
     /** Mark @p name as used (read).  Walks outward through all scopes.
      *  @returns false if the name was not found (use-before-declare). */
