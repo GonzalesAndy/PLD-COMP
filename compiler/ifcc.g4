@@ -38,6 +38,8 @@ expr : '!' expr                        # exprNot
      | expr op='&'               expr  # exprBitand
      | expr op='^'               expr  # exprBitxor
      | expr op='|'               expr  # exprBitor
+     | expr op='&&'              expr  # exprLogicalAnd
+     | expr op='||'              expr  # exprLogicalOr
      | '(' expr ')'                    # exprParen
      | ID                              # exprId
      | CONST                           # exprConst

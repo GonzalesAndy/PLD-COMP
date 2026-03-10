@@ -21,6 +21,8 @@ enum class Operation {
     band,
     bor,
     bxor,
+    land,
+    lor,
     cmp_eq,
     cmp_ne,
     cmp_lt,
