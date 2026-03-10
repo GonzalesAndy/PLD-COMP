@@ -27,8 +27,10 @@ public:
     struct Symbol {
         Type        type;
         bool        used       = false;
-        int         scopeDepth = 0;   ///< depth at which it was declared (0 = outermost)
-        int         declIndex  = 0;   ///< monotonically increasing declaration counter
+        string      name;       ///< source name (for error messages)
+        string      blockPrefix; ///< prefix for IR name (e.g. "x" or "x_1")
+        int         depth;      ///< nesting depth (0 = outermost scope)
+        int         index;
     };
 
     // ── Scope management ─────────────────────────────────────────────────────
@@ -79,7 +81,7 @@ public:
 
 private:
     // Index 0 = outermost scope; back() = innermost (current) scope.
-    std::vector<std::map<std::string, Symbol>> scopeStack;
+    std::map<std::string, Symbol> scopeStack;
 
     int nextIndex = 0;   ///< monotonic counter for declaration order
 };
