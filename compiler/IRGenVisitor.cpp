@@ -209,3 +209,19 @@ antlrcpp::Any IRGenVisitor::visitExprBitor(ifccParser::ExprBitorContext *ctx)
     cfg->current_bb->add_IRInstr(Operation::bor, Type::INT, {dest, l, r});
     return antlrcpp::Any(dest);
 }
+
+antlrcpp::Any IRGenVisitor::visitExprLogicalAnd(ifccParser::ExprLogicalAndContext *ctx)
+{
+    auto [l, r] = evalBinary(ctx->expr(0), ctx->expr(1));
+    std::string dest = cfg->create_new_tempvar(Type::INT);
+    cfg->current_bb->add_IRInstr(Operation::land, Type::INT, {dest, l, r});
+    return antlrcpp::Any(dest);
+}
+
+antlrcpp::Any IRGenVisitor::visitExprLogicalOr(ifccParser::ExprLogicalOrContext *ctx)
+{
+    auto [l, r] = evalBinary(ctx->expr(0), ctx->expr(1));
+    std::string dest = cfg->create_new_tempvar(Type::INT);
+    cfg->current_bb->add_IRInstr(Operation::lor, Type::INT, {dest, l, r});
+    return antlrcpp::Any(dest);
+}

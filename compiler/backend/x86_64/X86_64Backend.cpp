@@ -158,6 +158,46 @@ void X86_64Backend::emit_instr(Operation op, Type t,
         o << "    movl %eax, "  << L(0) << "\n";
         break;
 
+    case Operation::land: {
+        static int land_counter = 0;
+        int id = land_counter++;
+        std::string lbl_false = ".Lland_false" + std::to_string(id);
+        std::string lbl_end   = ".Lland_end"   + std::to_string(id);
+        o << "    cmpl $0, " << L(1) << "\n";
+        o << "    je "       << lbl_false << "\n";
+        o << "    cmpl $0, " << L(2) << "\n";
+        o << "    je "       << lbl_false << "\n";
+        o << "    movl $1, %eax\n";
+        o << "    jmp "      << lbl_end << "\n";
+        o << lbl_false << ":\n";
+        o << "    movl $0, %eax\n";
+        o << lbl_end << ":\n";
+        o << "    movl %eax, " << L(0) << "\n";
+        break;
+    }
+    case Operation::lor: {
+        static int lor_counter = 0;
+        int id = lor_counter++;
+        std::string lbl_true  = ".Llor_true"  + std::to_string(id);
+        std::string lbl_false = ".Llor_false" + std::to_string(id);
+        std::string lbl_end   = ".Llor_end"   + std::to_string(id);
+        o << "    cmpl $0, " << L(1) << "\n";
+        o << "    jne "      << lbl_true << "\n";
+        o << "    cmpl $0, " << L(2) << "\n";
+        o << "    je "       << lbl_false << "\n";
+        o << lbl_true << ":\n";
+        o << "    movl $1, %eax\n";
+        o << "    jmp "      << lbl_end << "\n";
+        o << lbl_false << ":\n";
+        o << "    movl $0, %eax\n";
+        o << lbl_end << ":\n";
+        o << "    movl %eax, " << L(0) << "\n";
+        break;
+    }
+
+    
+
+
     case Operation::ret:
         // Load return value into %eax; epilogue is emitted by BasicBlock.
         o << "    movl " << L(0) << ", %eax\n";
