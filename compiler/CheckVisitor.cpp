@@ -102,3 +102,114 @@ antlrcpp::Any CheckVisitor::visitReturn_stmt(ifccParser::Return_stmtContext *ctx
     this->visit(ctx->expr());
     return 0;
 }
+
+antlrcpp::Any CheckVisitor::visitCondition_stmt(ifccParser::Condition_stmtContext *ctx)
+{
+    this->visit(ctx->expr());
+
+    for (auto block : ctx->block()) {
+        visitChildren(block);
+    }
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitCompound_assign_stmt(ifccParser::Compound_assign_stmtContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    if (!symbolTable.count(varName)) {
+        std::cerr << "error: variable '" << varName << "' used but not declared\n";
+        error = true;
+        return 0;
+    }
+    
+    // Variable is both read and written in compound assignment
+    usedVars.insert(varName);
+    this->visit(ctx->expr());
+    
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitPreIncrDecrStmt(ifccParser::PreIncrDecrStmtContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    if (!symbolTable.count(varName)) {
+        std::cerr << "error: variable '" << varName << "' used but not declared\n";
+        error = true;
+        return 0;
+    }
+    
+    usedVars.insert(varName);
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitPostIncrDecrStmt(ifccParser::PostIncrDecrStmtContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    if (!symbolTable.count(varName)) {
+        std::cerr << "error: variable '" << varName << "' used but not declared\n";
+        error = true;
+        return 0;
+    }
+    
+    usedVars.insert(varName);
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitExprPreIncr(ifccParser::ExprPreIncrContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    if (!symbolTable.count(varName)) {
+        std::cerr << "error: variable '" << varName << "' used but not declared\n";
+        error = true;
+        return 0;
+    }
+    
+    usedVars.insert(varName);
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitExprPreDecr(ifccParser::ExprPreDecrContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    if (!symbolTable.count(varName)) {
+        std::cerr << "error: variable '" << varName << "' used but not declared\n";
+        error = true;
+        return 0;
+    }
+    
+    usedVars.insert(varName);
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitExprPostIncr(ifccParser::ExprPostIncrContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    if (!symbolTable.count(varName)) {
+        std::cerr << "error: variable '" << varName << "' used but not declared\n";
+        error = true;
+        return 0;
+    }
+    
+    usedVars.insert(varName);
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitExprPostDecr(ifccParser::ExprPostDecrContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    if (!symbolTable.count(varName)) {
+        std::cerr << "error: variable '" << varName << "' used but not declared\n";
+        error = true;
+        return 0;
+    }
+    
+    usedVars.insert(varName);
+    return 0;
+}

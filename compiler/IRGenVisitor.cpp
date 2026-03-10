@@ -77,16 +77,60 @@ antlrcpp::Any IRGenVisitor::visitReturn_stmt(ifccParser::Return_stmtContext *ctx
     return 0;
 }
 
+antlrcpp::Any IRGenVisitor::visitCondition_stmt(ifccParser::Condition_stmtContext *ctx)
+{
+    std::string cond = VISIT_STR(ctx->expr());
+    bool hasElse = ctx->block().size() == 2;
+
+    BasicBlock* then_bb    = new BasicBlock(cfg, cfg->new_BB_name());
+    BasicBlock* afterif_bb = new BasicBlock(cfg, cfg->new_BB_name());
+    BasicBlock* else_bb    = hasElse ? new BasicBlock(cfg, cfg->new_BB_name()) : nullptr;
+
+    cfg->current_bb->test_var_name = cond;
+    cfg->current_bb->exit_true     = then_bb;
+    cfg->current_bb->exit_false    = hasElse ? else_bb : afterif_bb;
+
+    cfg->add_bb(then_bb);
+    if (else_bb) cfg->add_bb(else_bb);
+    cfg->add_bb(afterif_bb);
+
+    cfg->current_bb = then_bb;
+    visit(ctx->block(0));
+    
+    cfg->current_bb->exit_true  = afterif_bb;
+    cfg->current_bb->exit_false = nullptr;
+
+    if (else_bb) {
+        cfg->current_bb = else_bb;
+        visit(ctx->block(1));
+        cfg->current_bb->exit_true  = afterif_bb;
+        cfg->current_bb->exit_false = nullptr;
+    }
+
+    cfg->current_bb = afterif_bb;
+    return 0;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 //  Leaf expressions
 // ─────────────────────────────────────────────────────────────────────────────
 
 antlrcpp::Any IRGenVisitor::visitExprConst(ifccParser::ExprConstContext *ctx)
 {
+    /*
     std::string dest = cfg->create_new_tempvar(Type::INT);
+    int value = std::stoi(ctx->CONST()->getText());
+
     cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT,
                                   {dest, "#" + ctx->CONST()->getText()});
-    return antlrcpp::Any(dest);
+
+    constValues[dest] = value;
+
+    return antlrcpp::Any(dest); */
+
+    //on retourne directement la cste sans créer de variable temporaire, pour propagation de constantes
+    return antlrcpp::Any(makeConstant(std::stoi(ctx->CONST()->getText())));
+
 }
 
 antlrcpp::Any IRGenVisitor::visitExprChar(ifccParser::ExprCharContext *ctx)
@@ -111,6 +155,8 @@ antlrcpp::Any IRGenVisitor::visitExprChar(ifccParser::ExprCharContext *ctx)
     std::string dest = cfg->create_new_tempvar(Type::CHAR);
     cfg->current_bb->add_IRInstr(Operation::ldconst, Type::CHAR,
                                   {dest, "#" + std::to_string(value)});
+
+    constValues[dest] = value;
     return antlrcpp::Any(dest);
 }
 
@@ -133,6 +179,14 @@ antlrcpp::Any IRGenVisitor::visitExprParen(ifccParser::ExprParenContext *ctx)
 antlrcpp::Any IRGenVisitor::visitExprUnaryMinus(ifccParser::ExprUnaryMinusContext *ctx)
 {
     std::string src  = VISIT_STR(ctx->expr());
+
+    //Ajout Propagation de constantes
+    if(isConstant(src)) {
+        int value = getConstantValue(src);
+        int result = -value;
+        return antlrcpp::Any(makeConstant(result));
+    }
+
     std::string dest = cfg->create_new_tempvar(Type::INT);
     cfg->current_bb->add_IRInstr(Operation::neg, Type::INT, {dest, src});
     return antlrcpp::Any(dest);
@@ -141,6 +195,14 @@ antlrcpp::Any IRGenVisitor::visitExprUnaryMinus(ifccParser::ExprUnaryMinusContex
 antlrcpp::Any IRGenVisitor::visitExprNot(ifccParser::ExprNotContext *ctx)
 {
     std::string src  = VISIT_STR(ctx->expr());
+
+    //Ajout Propagation de constantes
+    if(isConstant(src)) {
+        int value = getConstantValue(src);
+        int result = !value;
+        return antlrcpp::Any(makeConstant(result));
+    }
+
     std::string dest = cfg->create_new_tempvar(Type::INT);
     cfg->current_bb->add_IRInstr(Operation::not_, Type::INT, {dest, src});
     return antlrcpp::Any(dest);
@@ -166,6 +228,15 @@ std::pair<std::string,std::string> IRGenVisitor::evalBinary(
 antlrcpp::Any IRGenVisitor::visitExprAddSub(ifccParser::ExprAddSubContext *ctx)
 {
     auto [l, r] = evalBinary(ctx->expr(0), ctx->expr(1));
+
+    //Ajout Propagation de constantes
+    if(isConstant(l) && isConstant(r)) {
+        int leftVal = getConstantValue(l);
+        int rightVal = getConstantValue(r);
+        int result = (ctx->op->getText() == "+") ? (leftVal + rightVal) : (leftVal - rightVal);
+        return antlrcpp::Any(makeConstant(result));
+    }
+
     std::string dest = cfg->create_new_tempvar(Type::INT);
     cfg->current_bb->add_IRInstr(
         ctx->op->getText() == "+" ? Operation::add : Operation::sub,
@@ -176,6 +247,28 @@ antlrcpp::Any IRGenVisitor::visitExprAddSub(ifccParser::ExprAddSubContext *ctx)
 antlrcpp::Any IRGenVisitor::visitExprMulDivMod(ifccParser::ExprMulDivModContext *ctx)
 {
     auto [l, r] = evalBinary(ctx->expr(0), ctx->expr(1));
+
+    //Ajout Propagation de constantes
+    if(isConstant(l) && isConstant(r)) {
+        int leftVal = getConstantValue(l);
+        int rightVal = getConstantValue(r);
+        int result;
+        if(ctx->op->getText() == "*") {
+            result = leftVal * rightVal;
+        } else if(ctx->op->getText() == "/") {
+            if(rightVal == 0) {
+                throw std::runtime_error("Division par zéro détectée lors de la propagation de constantes.");
+            }
+            result = leftVal / rightVal;
+        } else { 
+            if(rightVal == 0) {
+                throw std::runtime_error("Modulo par zéro détecté lors de la propagation de constantes.");
+            }
+            result = leftVal % rightVal;
+        }
+        return antlrcpp::Any(makeConstant(result));
+    }
+
     std::string dest = cfg->create_new_tempvar(Type::INT);
     std::string op   = ctx->op->getText();
     Operation irop = (op == "*") ? Operation::mul
@@ -188,6 +281,20 @@ antlrcpp::Any IRGenVisitor::visitExprMulDivMod(ifccParser::ExprMulDivModContext 
 antlrcpp::Any IRGenVisitor::visitExprRelational(ifccParser::ExprRelationalContext *ctx)
 {
     auto [l, r] = evalBinary(ctx->expr(0), ctx->expr(1));
+
+    //Ajout Propagation de constantes
+    if(isConstant(l) && isConstant(r)) {
+        int leftVal = getConstantValue(l);
+        int rightVal = getConstantValue(r);
+        int result;
+        if(ctx->op->getText() == "<") {
+            result = (leftVal < rightVal) ? 1 : 0;
+        } else {
+            result = (leftVal > rightVal) ? 1 : 0;
+        }
+        return antlrcpp::Any(makeConstant(result));
+    }
+
     std::string dest = cfg->create_new_tempvar(Type::INT);
     cfg->current_bb->add_IRInstr(
         ctx->op->getText() == "<" ? Operation::cmp_lt : Operation::cmp_gt,
@@ -198,6 +305,20 @@ antlrcpp::Any IRGenVisitor::visitExprRelational(ifccParser::ExprRelationalContex
 antlrcpp::Any IRGenVisitor::visitExprEquality(ifccParser::ExprEqualityContext *ctx)
 {
     auto [l, r] = evalBinary(ctx->expr(0), ctx->expr(1));
+
+    //Ajout Propagation de constantes
+    if(isConstant(l) && isConstant(r)) {
+        int leftVal = getConstantValue(l);
+        int rightVal = getConstantValue(r);
+        int result;
+        if(ctx->op->getText() == "==") {
+            result = (leftVal == rightVal) ? 1 : 0;
+        } else {
+            result = (leftVal != rightVal) ? 1 : 0;
+        }
+        return antlrcpp::Any(makeConstant(result));
+    }
+
     std::string dest = cfg->create_new_tempvar(Type::INT);
     cfg->current_bb->add_IRInstr(
         ctx->op->getText() == "==" ? Operation::cmp_eq : Operation::cmp_ne,
@@ -208,6 +329,15 @@ antlrcpp::Any IRGenVisitor::visitExprEquality(ifccParser::ExprEqualityContext *c
 antlrcpp::Any IRGenVisitor::visitExprBitand(ifccParser::ExprBitandContext *ctx)
 {
     auto [l, r] = evalBinary(ctx->expr(0), ctx->expr(1));
+
+    //Ajout Propagation de constantes
+    if(isConstant(l) && isConstant(r)) {
+        int leftVal = getConstantValue(l);
+        int rightVal = getConstantValue(r);
+        int result = leftVal & rightVal;
+        return antlrcpp::Any(makeConstant(result));
+    }
+
     std::string dest = cfg->create_new_tempvar(Type::INT);
     cfg->current_bb->add_IRInstr(Operation::band, Type::INT, {dest, l, r});
     return antlrcpp::Any(dest);
@@ -216,6 +346,15 @@ antlrcpp::Any IRGenVisitor::visitExprBitand(ifccParser::ExprBitandContext *ctx)
 antlrcpp::Any IRGenVisitor::visitExprBitxor(ifccParser::ExprBitxorContext *ctx)
 {
     auto [l, r] = evalBinary(ctx->expr(0), ctx->expr(1));
+
+    //Ajout Propagation de constantes
+    if(isConstant(l) && isConstant(r)) {
+        int leftVal = getConstantValue(l);
+        int rightVal = getConstantValue(r);
+        int result = leftVal ^ rightVal;
+        return antlrcpp::Any(makeConstant(result));
+    }
+
     std::string dest = cfg->create_new_tempvar(Type::INT);
     cfg->current_bb->add_IRInstr(Operation::bxor, Type::INT, {dest, l, r});
     return antlrcpp::Any(dest);
@@ -224,7 +363,186 @@ antlrcpp::Any IRGenVisitor::visitExprBitxor(ifccParser::ExprBitxorContext *ctx)
 antlrcpp::Any IRGenVisitor::visitExprBitor(ifccParser::ExprBitorContext *ctx)
 {
     auto [l, r] = evalBinary(ctx->expr(0), ctx->expr(1));
+
+    //Ajout Propagation de constantes
+    if(isConstant(l) && isConstant(r)) {
+        int leftVal = getConstantValue(l);
+        int rightVal = getConstantValue(r);
+        int result = leftVal | rightVal;
+        return antlrcpp::Any(makeConstant(result));
+    }
+
     std::string dest = cfg->create_new_tempvar(Type::INT);
     cfg->current_bb->add_IRInstr(Operation::bor, Type::INT, {dest, l, r});
     return antlrcpp::Any(dest);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Compound Assignment Operators (+=, -=, *=, /=, %=, &=, |=, ^=)
+// ─────────────────────────────────────────────────────────────────────────────
+
+antlrcpp::Any IRGenVisitor::visitCompound_assign_stmt(ifccParser::Compound_assign_stmtContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    std::string rhs = VISIT_STR(ctx->expr());
+    std::string temp = cfg->create_new_tempvar(Type::INT);
+    
+    // Decompose: x op= y  →  temp = x op y; x = temp;
+    std::string op_text = ctx->op->getText();
+    Operation op;
+    
+    if (op_text == "+=") op = Operation::add;
+    else if (op_text == "-=") op = Operation::sub;
+    else if (op_text == "*=") op = Operation::mul;
+    else if (op_text == "/=") op = Operation::div;
+    else if (op_text == "%=") op = Operation::mod;
+    else if (op_text == "&=") op = Operation::band;
+    else if (op_text == "|=") op = Operation::bor;
+    else if (op_text == "^=") op = Operation::bxor;
+    else {
+        // Should never reach here if grammar is correct
+        op = Operation::add;
+    }
+    
+    cfg->current_bb->add_IRInstr(op, Type::INT, {temp, varName, rhs});
+    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {varName, temp});
+    
+    return 0;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Increment/Decrement Statements (++x; x++; --x; x--;)
+// ─────────────────────────────────────────────────────────────────────────────
+
+antlrcpp::Any IRGenVisitor::visitPreIncrDecrStmt(ifccParser::PreIncrDecrStmtContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    std::string op_text = ctx->children[0]->getText();  // "++" or "--"
+    
+    std::string one = cfg->create_new_tempvar(Type::INT);
+    std::string result = cfg->create_new_tempvar(Type::INT);
+    
+    cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {one, "#1"});
+    cfg->current_bb->add_IRInstr(
+        op_text == "++" ? Operation::add : Operation::sub,
+        Type::INT, {result, varName, one});
+    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {varName, result});
+    
+    return 0;
+}
+
+antlrcpp::Any IRGenVisitor::visitPostIncrDecrStmt(ifccParser::PostIncrDecrStmtContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    std::string op_text = ctx->children[1]->getText();  // "++" or "--"
+    
+    std::string one = cfg->create_new_tempvar(Type::INT);
+    std::string result = cfg->create_new_tempvar(Type::INT);
+    
+    cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {one, "#1"});
+    cfg->current_bb->add_IRInstr(
+        op_text == "++" ? Operation::add : Operation::sub,
+        Type::INT, {result, varName, one});
+    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {varName, result});
+    
+    return 0;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Increment/Decrement Expressions (++x, x++, --x, x--)
+// ─────────────────────────────────────────────────────────────────────────────
+
+antlrcpp::Any IRGenVisitor::visitExprPreIncr(ifccParser::ExprPreIncrContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    std::string one = cfg->create_new_tempvar(Type::INT);
+    std::string result = cfg->create_new_tempvar(Type::INT);
+    
+    cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {one, "#1"});
+    cfg->current_bb->add_IRInstr(Operation::add, Type::INT, {result, varName, one});
+    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {varName, result});
+    
+    // Return the new value
+    return antlrcpp::Any(result);
+}
+
+antlrcpp::Any IRGenVisitor::visitExprPreDecr(ifccParser::ExprPreDecrContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    std::string one = cfg->create_new_tempvar(Type::INT);
+    std::string result = cfg->create_new_tempvar(Type::INT);
+    
+    cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {one, "#1"});
+    cfg->current_bb->add_IRInstr(Operation::sub, Type::INT, {result, varName, one});
+    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {varName, result});
+    
+    // Return the new value
+    return antlrcpp::Any(result);
+}
+
+antlrcpp::Any IRGenVisitor::visitExprPostIncr(ifccParser::ExprPostIncrContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    // Save the old value first
+    std::string oldValue = cfg->create_new_tempvar(Type::INT);
+    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {oldValue, varName});
+    
+    // Increment the variable
+    std::string one = cfg->create_new_tempvar(Type::INT);
+    std::string newValue = cfg->create_new_tempvar(Type::INT);
+    
+    cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {one, "#1"});
+    cfg->current_bb->add_IRInstr(Operation::add, Type::INT, {newValue, varName, one});
+    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {varName, newValue});
+    
+    // Return the old value
+    return antlrcpp::Any(oldValue);
+}
+
+antlrcpp::Any IRGenVisitor::visitExprPostDecr(ifccParser::ExprPostDecrContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    // Save the old value first
+    std::string oldValue = cfg->create_new_tempvar(Type::INT);
+    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {oldValue, varName});
+    
+    // Decrement the variable
+    std::string one = cfg->create_new_tempvar(Type::INT);
+    std::string newValue = cfg->create_new_tempvar(Type::INT);
+    
+    cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {one, "#1"});
+    cfg->current_bb->add_IRInstr(Operation::sub, Type::INT, {newValue, varName, one});
+    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {varName, newValue});
+    
+    // Return the old value
+    return antlrcpp::Any(oldValue);
+}
+
+//----------------------------------------------------------------------------------
+//  Propagation de constantes 
+//----------------------------------------------------------------------------------
+
+bool IRGenVisitor::isConstant(const std::string& varName) const {
+    if(!varName.empty() && varName[0] == '#') {
+        return true; // C'est une constante littérale
+    }
+    return constValues.find(varName) != constValues.end();
+}
+
+int IRGenVisitor::getConstantValue(const std::string& varName) const {
+    if(isConstant(varName)) {
+        if(varName[0] == '#') {
+            return std::stoi(varName.substr(1)); 
+        }
+        return constValues.at(varName); // Récupérer la valeur constante de la variable
+    }
+    throw std::runtime_error("Variable " + varName + " n'est pas une constante.");
+}
+
+std::string IRGenVisitor::makeConstant(int value) const {
+    return "#" + std::to_string(value); 
 }
