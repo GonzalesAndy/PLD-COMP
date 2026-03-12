@@ -13,7 +13,11 @@ antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
     symbolTable = SymbolTable();
     symbolTable.enterScope();
 
-    // Passe 1 : enregistrer toutes les signatures de fonctions
+    // Ajouter les fonctions standard
+    funcTable["getchar"] = {Type::INT, {}};
+    funcTable["putchar"] = {Type::INT, {Type::INT}};
+
+    // Passe 1 : enregistrer toutes les signatures (déclarations + définitions)
     for (auto decl : ctx->func_decl()) {
         std::string name = decl->ID()->getText();
         FuncSignature sig;
