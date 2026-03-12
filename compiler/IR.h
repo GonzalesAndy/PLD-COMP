@@ -7,7 +7,9 @@
 #include <iostream>
 
 #include "type.h"
+#include "SymbolTable.h"
 #include "backend/Backend.h"   // defines Operation enum and Backend interface
+
 
 class BasicBlock;
 class CFG;
@@ -30,6 +32,7 @@ public:
      *   add/sub/mul/div/mod/band/bor/bxor : {dest, left, right}
      *   cmp_*   : {dest, left, right}
      *   ret     : {src}
+     *   param   : {dest_var, "#i"}  – copie registre ABI i → dest_var (prologue)
      */
     using Operation = ::Operation;
 
@@ -78,7 +81,7 @@ public:
 // ─────────────────────────────────────────────────────────────────────────────
 class CFG {
 public:
-    CFG(const std::string& funcName, Backend* backend);
+    CFG(const std::string& funcName, Type returnType, const std::vector<std::pair<std::string,Type>>& funcParams, Backend* backend);
 
     std::string funcName;
     Backend*    backend;   ///< active backend – swap to retarget
@@ -94,21 +97,29 @@ public:
     std::string IR_reg_to_asm(const std::string& name);
 
     // ── Symbol table ─────────────────────────────────────────────────────────
-    void        add_to_symbol_table(const std::string& name, Type t);
+    std::string add_to_symbol_table(const std::string& name, Type t);
     std::string create_new_tempvar(Type t);
-    int         get_var_index(const std::string& name);
-    Type        get_var_type(const std::string& name);
+    int         get_var_index(const std::string& name); // called with IR name
+    Type        get_var_type(const std::string& name); // called with IR name
+    std::string get_var_ir_name(const std::string& sourceName);
+
+    void enterScope() { symbolTable.enterScope(); }
+    void leaveScope() { symbolTable.leaveScope(); }
 
     // ── Basic-block management ───────────────────────────────────────────────
     std::string new_BB_name();
     BasicBlock* current_bb;
 
 protected:
+    Type returnType;
+    std::vector<std::pair<std::string, Type>> funcParams;
+    SymbolTable symbolTable;
     std::map<std::string, Type> SymbolType;
     std::map<std::string, int>  SymbolIndex;
     int nextFreeSymbolIndex;
     int nextBBnumber;
     int nextTempIndex;
+    int nextVarId;
 
     std::vector<BasicBlock*> bbs;
 };

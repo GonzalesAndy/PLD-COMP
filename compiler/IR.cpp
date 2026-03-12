@@ -51,13 +51,32 @@ void BasicBlock::gen_asm(std::ostream& o)
 //  CFG
 // ─────────────────────────────────────────────────────────────────────────────
 
-CFG::CFG(const std::string& funcName, Backend* backend)
-    : funcName(funcName), backend(backend), current_bb(nullptr),
-      nextFreeSymbolIndex(0), nextBBnumber(0), nextTempIndex(0)
+CFG::CFG(const std::string&                              funcName,
+         Type                                            returnType,
+         const std::vector<std::pair<std::string,Type>>& funcParams,
+         Backend*                                        backend)
+    : funcName(funcName), returnType(returnType), funcParams(funcParams),
+      backend(backend), current_bb(nullptr),
+      nextFreeSymbolIndex(0), nextBBnumber(0), nextTempIndex(0), nextVarId(0)
 {
+    // Allouer les paramètres EN PREMIER dans la symbol table
+    // pour qu'ils occupent les premiers slots de la pile.
+    symbolTable.enterScope();
+    for (const auto& [name, type] : funcParams) {
+        add_to_symbol_table(name, type);
+    }
+
     BasicBlock* entry = new BasicBlock(this, funcName);
     add_bb(entry);
     current_bb = entry;
+
+    // Émettre immédiatement les copies registre ABI → pile.
+    // Le bloc d'entrée est encore vide ici : les param sont garantis premiers.
+    for (int i = 0; i < (int)funcParams.size(); ++i) {
+        const auto& [name, type] = funcParams[i];
+        std::string irName = get_var_ir_name(name);
+        current_bb->add_IRInstr(Operation::param, type, {irName, "#" + std::to_string(i)});
+    }
 }
 
 void CFG::add_bb(BasicBlock* bb)
@@ -88,18 +107,29 @@ std::string CFG::IR_reg_to_asm(const std::string& name)
     return backend->var_to_addr(SymbolIndex.at(name));
 }
 
-void CFG::add_to_symbol_table(const std::string& name, Type t)
+std::string CFG::add_to_symbol_table(const std::string& sourceName, Type t)
 {
-    SymbolType[name]  = t;
-    SymbolIndex[name] = nextFreeSymbolIndex;
+    std::string irName = sourceName + "_" + std::to_string(nextVarId++);
+    symbolTable.declare(sourceName, t, irName);
+    
+    SymbolType[irName]  = t;
+    SymbolIndex[irName] = nextFreeSymbolIndex;
     nextFreeSymbolIndex += 4;
+    return irName;
 }
 
 std::string CFG::create_new_tempvar(Type t)
 {
     std::string name = "!tmp" + std::to_string(nextTempIndex++);
-    add_to_symbol_table(name, t);
+    SymbolType[name] = t;
+    SymbolIndex[name] = nextFreeSymbolIndex;
+    nextFreeSymbolIndex += 4;
     return name;
+}
+
+std::string CFG::get_var_ir_name(const std::string& sourceName)
+{
+    return symbolTable.lookup(sourceName).irName;
 }
 
 int CFG::get_var_index(const std::string& name)
@@ -114,5 +144,5 @@ Type CFG::get_var_type(const std::string& name)
 
 std::string CFG::new_BB_name()
 {
-    return "BB_" + std::to_string(nextBBnumber++);
+    return funcName + "_BB_" + std::to_string(nextBBnumber++);
 }

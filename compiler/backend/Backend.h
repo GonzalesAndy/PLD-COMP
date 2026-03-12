@@ -21,6 +21,8 @@ enum class Operation {
     band,
     bor,
     bxor,
+    land,
+    lor,
     cmp_eq,
     cmp_ne,
     cmp_lt,
@@ -28,6 +30,17 @@ enum class Operation {
     cmp_gt,
     cmp_ge,
     ret,
+    /**
+     * call : {funcName, result_var, arg1, arg2, ...}
+     * result_var is "" for void calls.
+     */
+    call,
+    /**
+     * param : {dest_var, "#i"}
+     * Copie le i-ème registre ABI (0=%edi … 5=%r9d) dans dest_var.
+     * Émis uniquement dans le prologue de chaque fonction.
+     */
+    param,
 };
 
 

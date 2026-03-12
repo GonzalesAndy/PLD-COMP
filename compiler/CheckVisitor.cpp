@@ -1,16 +1,97 @@
 #include "CheckVisitor.h"
 #include <iostream>
 
+// helper : string "int"/"void" → Type
+static Type parseType(const std::string& s)
+{
+    return s == "void" ? Type::VOID : Type::INT;
+}
+
 antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
 {
+    // Passe 1 : enregistrer toutes les signatures (déclarations + définitions)
+    for (auto decl : ctx->func_decl()) {
+        std::string name = decl->ID()->getText();
+        FuncSignature sig;
+        sig.returnType = parseType(decl->return_type()->getText());
+        if (decl->param_list()) {
+            for (auto p : decl->param_list()->param()) {
+                sig.paramTypes.push_back(Type::INT);
+            }
+        }
+        if (!funcTable.count(name)) {
+            funcTable[name] = sig;
+        }
+    }
+
+    for (auto func : ctx->func_def()) {
+        std::string name = func->ID()->getText();
+        FuncSignature sig;
+        sig.returnType = parseType(func->return_type()->getText());
+        if (func->param_list()) {
+            for (auto p : func->param_list()->param()) {
+                sig.paramTypes.push_back(Type::INT); // seul type supporté : int
+            }
+        }
+        if (funcTable.count(name)) {
+            // Already declared: check consistency (could add checks here)
+        }
+        funcTable[name] = sig;
+    }
+
+    // Vérifier qu'un main int existe
+    if (!funcTable.count("main") || funcTable["main"].returnType != Type::INT) {
+        std::cerr << "error: missing 'int main()' function\n";
+        error = true;
+    }
+
+    // Passe 2 : visiter chaque corps de fonction
+    for (auto func : ctx->func_def()) {
+        this->visit(func);
+    }
+
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitFunc_decl(ifccParser::Func_declContext *ctx)
+{
+    // Already processed in visitProg pass 1
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitFunc_def(ifccParser::Func_defContext *ctx)
+{
+    // Réinitialiser la symbol table locale pour cette fonction
+    symbolTable = SymbolTable();
+    currentReturnType = parseType(ctx->return_type()->getText());
+
+    symbolTable.enterScope();
+
+    // Enregistrer les paramètres comme variables locales
+    if (ctx->param_list()) {
+        for (auto p : ctx->param_list()->param()) {
+            std::string name = p->ID()->getText();
+            if (symbolTable.isDeclaredInCurrentScope(name)) {
+                std::cerr << "error: duplicate parameter '" << name << "'\n";
+                error = true;
+            }
+            symbolTable.declare(name, Type::INT);
+            symbolTable.markUsed(name); // un paramètre est implicitement "utilisé"
+        }
+    }
+
+    // Visiter le corps
     for (auto stmt : ctx->stmt()) {
         this->visit(stmt);
     }
-    this->visit(ctx->return_stmt());
+    if (ctx->return_stmt()) {
+        this->visit(ctx->return_stmt());
+    }
 
-    // Warn about variables declared but never read.
-    for (auto &[name, declared] : symbolTable) {
-        if (usedVars.find(name) == usedVars.end()) {
+    // Avertir sur les variables déclarées mais non lues
+    auto topLevelVars = symbolTable.leaveScope();
+    for (auto& [name, sym] : topLevelVars) {
+        if (!sym.used) {
             std::cerr << "warning: variable '" << name << "' declared but never used\n";
         }
     }
@@ -18,25 +99,34 @@ antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
     return 0;
 }
 
+antlrcpp::Any CheckVisitor::visitBlock(ifccParser::BlockContext *ctx)
+{
+    symbolTable.enterScope();
+    for (auto stmt : ctx->stmt()) {
+        this->visit(stmt);
+    }
+    auto symbols = symbolTable.leaveScope();
+    for (auto& [name, sym] : symbols) {
+        if (!sym.used) {
+            std::cerr << "warning: variable '" << name << "' declared but never used\n";
+        }
+    }
+    return 0;
+}
+
 antlrcpp::Any CheckVisitor::visitDecl(ifccParser::DeclContext *ctx)
 {
     for (auto decl : ctx->declarator()) {
         std::string varName = decl->ID()->getText();
-
-        if (symbolTable.count(varName)) {
+        if (symbolTable.isDeclaredInCurrentScope(varName)) {
             std::cerr << "error: variable '" << varName << "' already declared\n";
             error = true;
             return 0;
         }
-
-        // Visit the initialiser expression BEFORE inserting the variable so that
-        // a self-referencing declaration like  int x = x;  is caught as an error.
         if (decl->expr()) {
             this->visit(decl->expr());
         }
-
-        symbolTable[varName] = true;
-        declaredOrder.push_back(varName);
+        symbolTable.declare(varName, Type::INT);
     }
     return 0;
 }
@@ -44,32 +134,185 @@ antlrcpp::Any CheckVisitor::visitDecl(ifccParser::DeclContext *ctx)
 antlrcpp::Any CheckVisitor::visitAssign_stmt(ifccParser::Assign_stmtContext *ctx)
 {
     std::string lhs = ctx->ID()->getText();
-
-    if (!symbolTable.count(lhs)) {
+    if (!symbolTable.isDeclared(lhs)) {
         std::cerr << "error: variable '" << lhs << "' used but not declared\n";
         error = true;
         return 0;
     }
-
     this->visit(ctx->expr());
-
     return 0;
 }
 
 antlrcpp::Any CheckVisitor::visitExprId(ifccParser::ExprIdContext *ctx)
 {
     std::string varName = ctx->ID()->getText();
-    if (!symbolTable.count(varName)) {
+    if (!symbolTable.isDeclared(varName)) {
         std::cerr << "error: variable '" << varName << "' used but not declared\n";
         error = true;
         return 0;
     }
-    usedVars.insert(varName);
+    symbolTable.markUsed(varName);
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitExprCall(ifccParser::ExprCallContext *ctx)
+{
+    std::string name = ctx->ID()->getText();
+
+    if (!funcTable.count(name)) {
+        std::cerr << "error: call to undefined function '" << name << "'\n";
+        error = true;
+        return 0;
+    }
+
+    const FuncSignature& sig = funcTable[name];
+    int expected = (int)sig.paramTypes.size();
+    int got      = (int)ctx->expr().size();
+    if (expected != got) {
+        std::cerr << "error: function '" << name << "' expects " << expected
+                  << " argument(s), got " << got << "\n";
+        error = true;
+        return 0;
+    }
+
+    // Visiter chaque argument
+    for (auto arg : ctx->expr()) {
+        this->visit(arg);
+    }
     return 0;
 }
 
 antlrcpp::Any CheckVisitor::visitReturn_stmt(ifccParser::Return_stmtContext *ctx)
 {
+    if (ctx->expr()) {
+        if (currentReturnType == Type::VOID) {
+            std::cerr << "error: return with value in void function\n";
+            error = true;
+        }
+        this->visit(ctx->expr());
+    } else {
+        if (currentReturnType != Type::VOID) {
+            std::cerr << "error: return without value in non-void function\n";
+            error = true;
+        }
+    }
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitCondition_stmt(ifccParser::Condition_stmtContext *ctx)
+{
     this->visit(ctx->expr());
+
+    for (auto block : ctx->block()) {
+        this->visit(block);
+    }
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitWhile_stmt(ifccParser::While_stmtContext *ctx)
+{
+    this->visit(ctx->expr());
+    this->visit(ctx->block());
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitCompound_assign_stmt(ifccParser::Compound_assign_stmtContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    if (!symbolTable.isDeclared(varName)) {
+        std::cerr << "error: variable '" << varName << "' used but not declared\n";
+        error = true;
+        return 0;
+    }
+    
+    // Variable is both read and written in compound assignment
+    symbolTable.markUsed(varName);
+    this->visit(ctx->expr());
+    
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitPreIncrDecrStmt(ifccParser::PreIncrDecrStmtContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    if (!symbolTable.isDeclared(varName)) {
+        std::cerr << "error: variable '" << varName << "' used but not declared\n";
+        error = true;
+        return 0;
+    }
+    
+    symbolTable.markUsed(varName);
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitPostIncrDecrStmt(ifccParser::PostIncrDecrStmtContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    if (!symbolTable.isDeclared(varName)) {
+        std::cerr << "error: variable '" << varName << "' used but not declared\n";
+        error = true;
+        return 0;
+    }
+    
+    symbolTable.markUsed(varName);
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitExprPreIncr(ifccParser::ExprPreIncrContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    if (!symbolTable.isDeclared(varName)) {
+        std::cerr << "error: variable '" << varName << "' used but not declared\n";
+        error = true;
+        return 0;
+    }
+    
+    symbolTable.markUsed(varName);
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitExprPreDecr(ifccParser::ExprPreDecrContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    if (!symbolTable.isDeclared(varName)) {
+        std::cerr << "error: variable '" << varName << "' used but not declared\n";
+        error = true;
+        return 0;
+    }
+    
+    symbolTable.markUsed(varName);
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitExprPostIncr(ifccParser::ExprPostIncrContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    if (!symbolTable.isDeclared(varName)) {
+        std::cerr << "error: variable '" << varName << "' used but not declared\n";
+        error = true;
+        return 0;
+    }
+    
+    symbolTable.markUsed(varName);
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitExprPostDecr(ifccParser::ExprPostDecrContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    
+    if (!symbolTable.isDeclared(varName)) {
+        std::cerr << "error: variable '" << varName << "' used but not declared\n";
+        error = true;
+        return 0;
+    }
+    
+    symbolTable.markUsed(varName);
     return 0;
 }
