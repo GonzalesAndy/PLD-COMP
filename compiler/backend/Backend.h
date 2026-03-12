@@ -41,6 +41,24 @@ enum class Operation {
      * Émis uniquement dans le prologue de chaque fonction.
      */
     param,
+    /**
+     * addr_of : {dest, src}
+     * Charge l'adresse pile de src dans dest.
+     * dest est de type pointeur (8 octets).
+     */
+    addr_of,
+    /**
+     * deref_read : {dest, ptr}
+     * Lit la valeur pointée par ptr et la stocke dans dest.
+     * Le type t indique le type pointé (INT, CHAR).
+     */
+    deref_read,
+    /**
+     * deref_write : {ptr, val}
+     * Écrit val à l'adresse pointée par ptr.
+     * Le type t indique le type pointé (INT, CHAR).
+     */
+    deref_write,
 };
 
 
