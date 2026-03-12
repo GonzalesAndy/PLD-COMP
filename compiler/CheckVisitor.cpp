@@ -261,6 +261,26 @@ antlrcpp::Any CheckVisitor::visitWhile_stmt(ifccParser::While_stmtContext *ctx)
     return 0;
 }
 
+antlrcpp::Any CheckVisitor::visitDo_while_stmt(ifccParser::Do_while_stmtContext *ctx)
+{
+    loopDepth++;
+    this->visit(ctx->block());
+    loopDepth--;
+    this->visit(ctx->expr());
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitFor_loop_stmt(ifccParser::For_loop_stmtContext *ctx)
+{
+    this->visit(ctx->expr(0)); // init
+    this->visit(ctx->expr(1)); // cond
+    this->visit(ctx->expr(2)); // step
+    loopDepth++;
+    this->visit(ctx->block());
+    loopDepth--;
+    return 0;
+}
+
 antlrcpp::Any CheckVisitor::visitBreak_stmt(ifccParser::Break_stmtContext *ctx)
 {
     if (loopDepth == 0) {

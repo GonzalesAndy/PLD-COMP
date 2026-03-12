@@ -31,9 +31,15 @@ stmt : assign_stmt
      | continue_stmt
      | expr_stmt
      | block
+     | do_while_stmt
+     | for_loop_stmt
      ;
 
 while_stmt : 'while' '(' expr ')' block ;
+
+do_while_stmt : 'do' block 'while' '(' expr ')' ';' ;
+
+for_loop_stmt : 'for' '(' expr ';' expr ';' expr ')' block ;
 
 break_stmt : 'break' ';' ;
 continue_stmt : 'continue' ';' ;

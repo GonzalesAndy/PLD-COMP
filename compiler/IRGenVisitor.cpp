@@ -223,6 +223,99 @@ antlrcpp::Any IRGenVisitor::visitWhile_stmt(ifccParser::While_stmtContext *ctx)
     return 0;
 }
 
+antlrcpp::Any IRGenVisitor::visitDo_while_stmt(ifccParser::Do_while_stmtContext *ctx)
+{
+    BasicBlock* body_bb  = new BasicBlock(cfg, cfg->new_BB_name());
+    BasicBlock* cond_bb  = new BasicBlock(cfg, cfg->new_BB_name());
+    BasicBlock* after_bb = new BasicBlock(cfg, cfg->new_BB_name());
+
+    // Unconditional jump to body.
+    cfg->current_bb->exit_true  = body_bb;
+    cfg->current_bb->exit_false = nullptr;
+
+    cfg->add_bb(body_bb);
+    cfg->add_bb(cond_bb);
+    cfg->add_bb(after_bb);
+
+    // Body block.
+    cfg->current_bb = body_bb;
+    loopStack.push({cond_bb, after_bb});
+    visit(ctx->block());
+    loopStack.pop();
+
+    // Jump to condition check.
+    cfg->current_bb->exit_true  = cond_bb;
+    cfg->current_bb->exit_false = nullptr;
+
+    // Condition block.
+    cfg->current_bb = cond_bb;
+    std::string cond = VISIT_STR(ctx->expr());
+    if (!cond.empty() && cond[0] == '#') {
+        std::string tmp = cfg->create_new_tempvar(Type::INT);
+        cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {tmp, cond});
+        cond = tmp;
+    }
+    cfg->current_bb->test_var_name = cond;
+    cfg->current_bb->exit_true     = body_bb;
+    cfg->current_bb->exit_false    = after_bb;
+
+    // Continue with code after loop.
+    cfg->current_bb = after_bb;
+    return 0;
+}
+
+antlrcpp::Any IRGenVisitor::visitFor_loop_stmt(ifccParser::For_loop_stmtContext *ctx)
+{
+    // 1. Init
+    visit(ctx->expr(0));
+
+    BasicBlock* cond_bb  = new BasicBlock(cfg, cfg->new_BB_name());
+    BasicBlock* body_bb  = new BasicBlock(cfg, cfg->new_BB_name());
+    BasicBlock* step_bb  = new BasicBlock(cfg, cfg->new_BB_name());
+    BasicBlock* after_bb = new BasicBlock(cfg, cfg->new_BB_name());
+
+    // Unconditional jump to condition check.
+    cfg->current_bb->exit_true  = cond_bb;
+    cfg->current_bb->exit_false = nullptr;
+
+    cfg->add_bb(cond_bb);
+    cfg->add_bb(body_bb);
+    cfg->add_bb(step_bb);
+    cfg->add_bb(after_bb);
+
+    // 2. Condition block
+    cfg->current_bb = cond_bb;
+    std::string cond = VISIT_STR(ctx->expr(1));
+    if (!cond.empty() && cond[0] == '#') {
+        std::string tmp = cfg->create_new_tempvar(Type::INT);
+        cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {tmp, cond});
+        cond = tmp;
+    }
+    cfg->current_bb->test_var_name = cond;
+    cfg->current_bb->exit_true     = body_bb;
+    cfg->current_bb->exit_false    = after_bb;
+
+    // 3. Body block
+    cfg->current_bb = body_bb;
+    loopStack.push({step_bb, after_bb});
+    visit(ctx->block());
+    loopStack.pop();
+
+    // Jump to step.
+    cfg->current_bb->exit_true  = step_bb;
+    cfg->current_bb->exit_false = nullptr;
+
+    // 4. Step block
+    cfg->current_bb = step_bb;
+    visit(ctx->expr(2));
+    cfg->current_bb->exit_true  = cond_bb;
+    cfg->current_bb->exit_false = nullptr;
+
+    // Continue with code after loop.
+    cfg->current_bb = after_bb;
+    return 0;
+}
+
 antlrcpp::Any IRGenVisitor::visitBreak_stmt(ifccParser::Break_stmtContext *ctx)
 {
     BasicBlock* break_target = loopStack.top().second;
