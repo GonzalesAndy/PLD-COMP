@@ -37,6 +37,25 @@ antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
                 sig.paramTypes.push_back(Type::INT);
             }
         }
+        if (funcTable.count(name)) {
+            // Verification de la coherence des appels de fonctions et leurs parametres 4.15
+            const FuncSignature& previous = funcTable[name];
+            //coherence type de retour
+            if (previous.returnType != sig.returnType) {
+                std::cerr << "error: conflicting return types for function '" << name << "'\n";
+                error = true;
+            }
+            //coherence nombre de parametres
+            if (previous.paramTypes.size() != sig.paramTypes.size()) {
+                std::cerr << "error: conflicting number of parameters for function '" << name << "'\n";
+                error = true;
+            }
+            //coherence types des parametres
+            if (previous.paramTypes != sig.paramTypes) {
+                std::cerr << "error: conflicting parameter types for function '" << name << "'\n";
+                error = true;
+            }
+        }
         funcTable[name] = sig;
     }
 
@@ -61,6 +80,16 @@ antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
     for (auto& [name, sym] : globalVars) {
         if (!sym.used) {
             std::cerr << "warning: global variable '" << name << "' declared but never used\n";
+        }
+    }
+    for (auto& [name, sig] : funcTable) {
+        bool defined = false;
+        for (auto func : ctx->func_def()) {
+            if (func->ID()->getText() == name) { defined = true; break; }
+        }
+        if (!defined && name != "putchar" && name != "getchar") {
+            std::cerr << "error: function '" << name << "' declared but never defined\n";
+            error = true;
         }
     }
 
@@ -177,6 +206,7 @@ antlrcpp::Any CheckVisitor::visitExprCall(ifccParser::ExprCallContext *ctx)
         error = true;
         return 0;
     }
+    
 
     const FuncSignature& sig = funcTable[name];
     int expected = (int)sig.paramTypes.size();
