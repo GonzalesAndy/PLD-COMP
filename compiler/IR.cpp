@@ -114,7 +114,7 @@ std::string CFG::add_to_symbol_table(const std::string& sourceName, Type t)
     
     SymbolType[irName]  = t;
     SymbolIndex[irName] = nextFreeSymbolIndex;
-    nextFreeSymbolIndex += 4;
+    nextFreeSymbolIndex += sizeOf(t);
     return irName;
 }
 
@@ -123,7 +123,7 @@ std::string CFG::create_new_tempvar(Type t)
     std::string name = "!tmp" + std::to_string(nextTempIndex++);
     SymbolType[name] = t;
     SymbolIndex[name] = nextFreeSymbolIndex;
-    nextFreeSymbolIndex += 4;
+    nextFreeSymbolIndex += sizeOf(t);
     return name;
 }
 
