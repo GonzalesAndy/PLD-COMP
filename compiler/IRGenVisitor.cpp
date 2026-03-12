@@ -114,6 +114,14 @@ antlrcpp::Any IRGenVisitor::visitReturn_stmt(ifccParser::Return_stmtContext *ctx
 antlrcpp::Any IRGenVisitor::visitCondition_stmt(ifccParser::Condition_stmtContext *ctx)
 {
     std::string cond = VISIT_STR(ctx->expr());
+    
+    // Si cond est une constante littérale, la charger dans une variable temporaire
+    if (!cond.empty() && cond[0] == '#') {
+        std::string tmp = cfg->create_new_tempvar(Type::INT);
+        cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {tmp, cond});
+        cond = tmp;
+    } 
+    
     bool hasElse = ctx->block().size() == 2;
 
     BasicBlock* then_bb    = new BasicBlock(cfg, cfg->new_BB_name());
@@ -162,6 +170,14 @@ antlrcpp::Any IRGenVisitor::visitWhile_stmt(ifccParser::While_stmtContext *ctx)
     // Condition block.
     cfg->current_bb = cond_bb;
     std::string cond = VISIT_STR(ctx->expr());
+    
+    // Si cond est une constante littérale, la charger dans une variable temporaire
+    if (!cond.empty() && cond[0] == '#') {
+        std::string tmp = cfg->create_new_tempvar(Type::INT);
+        cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {tmp, cond});
+        cond = tmp;
+    }
+    
     cfg->current_bb->test_var_name = cond;
     cfg->current_bb->exit_true     = body_bb;
     cfg->current_bb->exit_false    = afterwhile_bb;
