@@ -34,7 +34,23 @@ antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
             }
         }
         if (funcTable.count(name)) {
-            // Already declared: check consistency (could add checks here)
+            // Verification de la coherence des appels de fonctions et leurs parametres 4.15
+            const FuncSignature& previous = funcTable[name];
+            //coherence type de retour
+            if (previous.returnType != sig.returnType) {
+                std::cerr << "error: conflicting return types for function '" << name << "'\n";
+                error = true;
+            }
+            //coherence nombre de parametres
+            if (previous.paramTypes.size() != sig.paramTypes.size()) {
+                std::cerr << "error: conflicting number of parameters for function '" << name << "'\n";
+                error = true;
+            }
+            //coherence types des parametres
+            if (previous.paramTypes != sig.paramTypes) {
+                std::cerr << "error: conflicting parameter types for function '" << name << "'\n";
+                error = true;
+            }
         }
         funcTable[name] = sig;
     }
@@ -48,6 +64,18 @@ antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
     // Passe 2 : visiter chaque corps de fonction
     for (auto func : ctx->func_def()) {
         this->visit(func);
+    }
+
+    // À la fin de visitProg, après la passe 2 :
+    for (auto& [name, sig] : funcTable) {
+        bool defined = false;
+        for (auto func : ctx->func_def()) {
+            if (func->ID()->getText() == name) { defined = true; break; }
+        }
+        if (!defined && name != "putchar" && name != "getchar") {
+            std::cerr << "error: function '" << name << "' declared but never defined\n";
+            error = true;
+        }
     }
 
     return 0;
@@ -164,6 +192,7 @@ antlrcpp::Any CheckVisitor::visitExprCall(ifccParser::ExprCallContext *ctx)
         error = true;
         return 0;
     }
+    
 
     const FuncSignature& sig = funcTable[name];
     int expected = (int)sig.paramTypes.size();
