@@ -91,4 +91,13 @@ public:
 
     /** Emit the function epilogue (frame teardown + return). */
     virtual void emit_epilogue(std::ostream& o) = 0;
+
+    /**
+     * Emit a global variable declaration.
+     *  @param name   the variable name
+     *  @param t      the type
+     *  @param value  the initial value (0 if uninitialized or zero-initialized)
+     *  @param o      output stream
+     */
+    virtual void emit_global_decl(const std::string& name, Type t, int value, std::ostream& o) = 0;
 };

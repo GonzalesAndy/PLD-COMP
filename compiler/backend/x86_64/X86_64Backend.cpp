@@ -284,3 +284,21 @@ void X86_64Backend::emit_epilogue(std::ostream& o)
     o << "    leave\n";
     o << "    ret\n";
 }
+
+void X86_64Backend::emit_global_decl(const std::string& name, Type t, int value, std::ostream& o)
+{
+    if (value == 0) {
+        o << "    .comm " << name << ", 4, 4\n";
+    } else {
+        o << "    .data\n";
+#ifdef __APPLE__
+        o << "    .globl _" << name << "\n";
+        o << "_" << name << ":\n";
+#else
+        o << "    .globl " << name << "\n";
+        o << name << ":\n";
+#endif
+        o << "    .long " << value << "\n";
+        o << "    .text\n";
+    }
+}

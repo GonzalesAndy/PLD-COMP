@@ -9,7 +9,11 @@ static Type parseType(const std::string& s)
 
 antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
 {
-    // Passe 1 : enregistrer toutes les signatures (déclarations + définitions)
+    // Initialiser la table des symboles avec le scope global (profondeur 0)
+    symbolTable = SymbolTable();
+    symbolTable.enterScope();
+
+    // Passe 1 : enregistrer toutes les signatures de fonctions
     for (auto decl : ctx->func_decl()) {
         std::string name = decl->ID()->getText();
         FuncSignature sig;
@@ -30,13 +34,15 @@ antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
         sig.returnType = parseType(func->return_type()->getText());
         if (func->param_list()) {
             for (auto p : func->param_list()->param()) {
-                sig.paramTypes.push_back(Type::INT); // seul type supporté : int
+                sig.paramTypes.push_back(Type::INT);
             }
         }
-        if (funcTable.count(name)) {
-            // Already declared: check consistency (could add checks here)
-        }
         funcTable[name] = sig;
+    }
+
+    // Déclarations globales
+    for (auto decl : ctx->decl()) {
+        this->visit(decl);
     }
 
     // Vérifier qu'un main int existe
@@ -50,6 +56,14 @@ antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
         this->visit(func);
     }
 
+    // Quitter le scope global
+    auto globalVars = symbolTable.leaveScope();
+    for (auto& [name, sym] : globalVars) {
+        if (!sym.used) {
+            std::cerr << "warning: global variable '" << name << "' declared but never used\n";
+        }
+    }
+
     return 0;
 }
 
@@ -61,11 +75,10 @@ antlrcpp::Any CheckVisitor::visitFunc_decl(ifccParser::Func_declContext *ctx)
 
 antlrcpp::Any CheckVisitor::visitFunc_def(ifccParser::Func_defContext *ctx)
 {
-    // Réinitialiser la symbol table locale pour cette fonction
-    symbolTable = SymbolTable();
+    // Ne PAS réinitialiser symbolTable ici, on conserve le scope global
     currentReturnType = parseType(ctx->return_type()->getText());
 
-    symbolTable.enterScope();
+    symbolTable.enterScope(); // Scope de la fonction (paramètres + corps)
 
     // Enregistrer les paramètres comme variables locales
     if (ctx->param_list()) {

@@ -2,7 +2,7 @@ grammar ifcc;
 
 axiom : prog EOF ;
 
-prog : (func_def | func_decl)+ ;
+prog : decl* (func_def | func_decl)+ ;
 
 func_def : return_type ID '(' param_list? ')' '{' (stmt)* return_stmt? '}' ;
 

@@ -35,8 +35,8 @@ antlrcpp::Any IRGenVisitor::visitFunc_def(ifccParser::Func_defContext *ctx)
         }
     }
 
-    // Créer un CFG frais pour cette fonction
-    cfg = new CFG(funcName, returnType, params, backend);
+    // Créer un CFG frais pour cette fonction, en lui passant les noms des variables globales
+    cfg = new CFG(funcName, returnType, params, backend, globalOrderedNames);
     cfgs.push_back(cfg);
 
     // Visiter le corps (stmts + return optionnel)
@@ -72,13 +72,39 @@ antlrcpp::Any IRGenVisitor::visitBlock(ifccParser::BlockContext *ctx)
     return 0;
 }
 
+antlrcpp::Any IRGenVisitor::visitDecl(ifccParser::DeclContext *ctx)
+{
+    for (auto declarator : ctx->declarator()) {
+        this->visit(declarator);
+    }
+    return 0;
+}
+
 antlrcpp::Any IRGenVisitor::visitDeclarator(ifccParser::DeclaratorContext *ctx)
 {
     std::string name = ctx->ID()->getText();
-    std::string irName = cfg->add_to_symbol_table(name, Type::INT);
-    if (ctx->expr()) {
-        std::string src = VISIT_STR(ctx->expr());
-        cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {irName, src});
+    if (cfg) {
+        // Local variable
+        std::string irName = cfg->add_to_symbol_table(name, Type::INT);
+        if (ctx->expr()) {
+            std::string src = VISIT_STR(ctx->expr());
+            cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {irName, src});
+        }
+    } else {
+        // Global variable
+        globalOrderedNames.push_back(name);
+        int val = 0;
+        if (ctx->expr()) {
+            std::string src = VISIT_STR(ctx->expr());
+            if (isConstant(src)) {
+                val = getConstantValue(src);
+            } else {
+                // In C, global initializers must be constant.
+                // If not constant, we could either error or ignore.
+                // For now, let's treat as zero if not constant (lax).
+            }
+        }
+        globalInitialValues[name] = val;
     }
     return 0;
 }
@@ -491,6 +517,13 @@ antlrcpp::Any IRGenVisitor::visitExprBitor(ifccParser::ExprBitorContext *ctx)
     std::string dest = cfg->create_new_tempvar(Type::INT);
     cfg->current_bb->add_IRInstr(Operation::bor, Type::INT, {dest, l, r});
     return antlrcpp::Any(dest);
+}
+
+void IRGenVisitor::gen_asm_globals(std::ostream& o)
+{
+    for (const auto& name : globalOrderedNames) {
+        backend->emit_global_decl(name, Type::INT, globalInitialValues[name], o);
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

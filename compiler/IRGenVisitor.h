@@ -27,6 +27,9 @@ public:
     /** Tous les CFG générés, un par fonction, dans l'ordre de déclaration. */
     const std::vector<CFG*>& getCFGs() const { return cfgs; }
 
+    /** Émettre les déclarations des variables globales. */
+    void gen_asm_globals(std::ostream& o);
+
     // ── Statements ────────────────────────────────────────────────────────────
     virtual antlrcpp::Any visitProg(ifccParser::ProgContext *ctx) override;
     virtual antlrcpp::Any visitFunc_def(ifccParser::Func_defContext *ctx) override;
@@ -34,6 +37,7 @@ public:
     virtual antlrcpp::Any visitBlock(ifccParser::BlockContext *ctx) override;
     virtual antlrcpp::Any visitReturn_stmt(ifccParser::Return_stmtContext *ctx) override;
     virtual antlrcpp::Any visitAssign_stmt(ifccParser::Assign_stmtContext *ctx) override;
+    virtual antlrcpp::Any visitDecl(ifccParser::DeclContext *ctx) override;
     virtual antlrcpp::Any visitDeclarator(ifccParser::DeclaratorContext *ctx) override;
     virtual antlrcpp::Any visitCondition_stmt(ifccParser::Condition_stmtContext *ctx) override;
     virtual antlrcpp::Any visitWhile_stmt(ifccParser::While_stmtContext *ctx) override;
@@ -71,6 +75,8 @@ private:
     const CheckVisitor& check;
     CFG* cfg;
     std::vector<CFG*> cfgs;
+    std::vector<std::string> globalOrderedNames;
+    std::map<std::string, int> globalInitialValues;
 
     //Map les noms de variables à leurs valeurs constantes (pour propagation de constantes)
     std::map<std::string,int> constValues;
