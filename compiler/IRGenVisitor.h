@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stack>
+#include <utility>
 #include "antlr4-runtime.h"
 #include "generated/ifccBaseVisitor.h"
 #include "IR.h"
@@ -41,6 +43,8 @@ public:
     virtual antlrcpp::Any visitDeclarator(ifccParser::DeclaratorContext *ctx) override;
     virtual antlrcpp::Any visitCondition_stmt(ifccParser::Condition_stmtContext *ctx) override;
     virtual antlrcpp::Any visitWhile_stmt(ifccParser::While_stmtContext *ctx) override;
+    virtual antlrcpp::Any visitBreak_stmt(ifccParser::Break_stmtContext *ctx) override;
+    virtual antlrcpp::Any visitContinue_stmt(ifccParser::Continue_stmtContext *ctx) override;
 
     // ── Expressions (each returns std::string: name of result variable) ───────
     virtual antlrcpp::Any visitExprConst(ifccParser::ExprConstContext *ctx) override;
@@ -77,6 +81,9 @@ private:
     std::vector<CFG*> cfgs;
     std::vector<std::string> globalOrderedNames;
     std::map<std::string, int> globalInitialValues;
+
+    // Stack of (continue_target, break_target) for nested loops
+    std::stack<std::pair<BasicBlock*, BasicBlock*>> loopStack;
 
     //Map les noms de variables à leurs valeurs constantes (pour propagation de constantes)
     std::map<std::string,int> constValues;
