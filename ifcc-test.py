@@ -218,6 +218,7 @@ for inputfilename in inputfilenames:
 os.mkdir(pld_base_dir+'/ifcc-test-output')
 
 jobs=[]
+job_meta = {}
 
 for inputfilename in inputfilenames:
     if args.debug>=2:
@@ -241,6 +242,7 @@ for inputfilename in inputfilenames:
     os.mkdir(pld_base_dir+'/ifcc-test-output/'+subdirname)
     shutil.copyfile(inputfilename,pld_base_dir+'/ifcc-test-output/'+subdirname+'/input.c')
     jobs.append(subdirname)
+    job_meta[subdirname] = {'folder': os.path.dirname(inputfilename), 'test': os.path.basename(inputfilename)}
 
 ## eliminate duplicate paths from the 'jobs' list
 unique_jobs=[]
@@ -264,6 +266,11 @@ if args.debug:
 
 all_ok=True
 
+# collect failures to report a summary table at the end
+failed_tests = []
+total_tests = len(jobs)
+passed_tests = 0
+
 for jobname in jobs:
     os.chdir(f'{pld_base_dir}/ifcc-test-output')
 
@@ -286,29 +293,36 @@ for jobname in jobs:
     if gccstatus != 0 and ifccstatus != 0:
         ## ifcc correctly rejects invalid program -> test-case ok
         print("TEST OK")
+        passed_tests += 1
         continue
     elif gccstatus != 0 and ifccstatus == 0:
         ## ifcc wrongly accepts invalid program -> error
-        print("TEST FAIL (your compiler accepts an invalid program)")
+        reason = "your compiler accepts an invalid program"
+        print(f"TEST FAIL ({reason})")
         all_ok=False
+        failed_tests.append({'folder': job_meta.get(jobname,{}).get('folder',''), 'test': job_meta.get(jobname,{}).get('test',jobname), 'reason': reason})
         continue
     elif gccstatus == 0 and ifccstatus != 0:
         ## ifcc wrongly rejects valid program -> error
-        print("TEST FAIL (your compiler rejects a valid program)")
+        reason = "your compiler rejects a valid program"
+        print(f"TEST FAIL ({reason})")
         all_ok=False
         if args.verbose:
             dumpfile("asm-ifcc.s")       # stdout of ifcc
             dumpfile("ifcc-compile.txt") # stderr of ifcc
+        failed_tests.append({'folder': job_meta.get(jobname,{}).get('folder',''), 'test': job_meta.get(jobname,{}).get('test',jobname), 'reason': reason})
         continue
     else:
         ## ifcc accepts to compile valid program -> let's link it
         ldstatus=run_command("gcc -o exe-ifcc asm-ifcc.s", "ifcc-link.txt")
         if ldstatus:
-            print("TEST FAIL (your compiler produces incorrect assembly)")
+            reason = "your compiler produces incorrect assembly"
+            print(f"TEST FAIL ({reason})")
             all_ok=False
             if args.verbose:
                 dumpfile("asm-ifcc.s")
                 dumpfile("ifcc-link.txt")
+            failed_tests.append({'folder': job_meta.get(jobname,{}).get('folder',''), 'test': job_meta.get(jobname,{}).get('test',jobname), 'reason': reason})
             continue
 
     ## both compilers  did produce an  executable, so now we  run both
@@ -316,18 +330,39 @@ for jobname in jobs:
         
     run_command("./exe-ifcc", "ifcc-execute.txt")
     if open("gcc-execute.txt").read() != open("ifcc-execute.txt").read() :
-        print("TEST FAIL (different results at execution)")
+        reason = "different results at execution"
+        print(f"TEST FAIL ({reason})")
         all_ok=False
-
         if args.verbose:
             print("GCC:")
             dumpfile("gcc-execute.txt")
             print("you:")
             dumpfile("ifcc-execute.txt")
+        failed_tests.append({'folder': job_meta.get(jobname,{}).get('folder',''), 'test': job_meta.get(jobname,{}).get('test',jobname), 'reason': reason})
         continue
 
     ## last but not least
     print("TEST OK")
+    passed_tests += 1
 
 if not (all_ok or args.verbose):
     print("Some test-cases failed. Run ifcc-test.py with option '--verbose' for more detailed feedback.")
+
+# Print a concise table of failed tests (folder | test name | reasons) and a grade
+if failed_tests:
+    # compute column widths
+    folder_w = max(len('folder'), max((len(f['folder']) for f in failed_tests), default=0))
+    test_w = max(len('test name'), max((len(f['test']) for f in failed_tests), default=0))
+    reason_w = max(len('reasons'), max((len(f['reason']) for f in failed_tests), default=0))
+
+    print('\nFailed tests:')
+    header = f"{'folder'.ljust(folder_w)} | {'test name'.ljust(test_w)} | {'reasons'.ljust(reason_w)}"
+    sep = f"{'-'*folder_w}-+-{'-'*test_w}-+-{'-'*reason_w}"
+    print(header)
+    print(sep)
+    for f in failed_tests:
+        print(f"{f['folder'].ljust(folder_w)} | {f['test'].ljust(test_w)} | {f['reason'].ljust(reason_w)}")
+
+passed = passed_tests
+total = total_tests
+print(f"\nGrade: {passed}/{total} tests passed")
