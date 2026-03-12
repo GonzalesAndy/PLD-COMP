@@ -241,6 +241,12 @@ for inputfilename in inputfilenames:
         
     os.mkdir(pld_base_dir+'/ifcc-test-output/'+subdirname)
     shutil.copyfile(inputfilename,pld_base_dir+'/ifcc-test-output/'+subdirname+'/input.c')
+    # copy optional stdin file next to the source, if present (.in or .txt)
+    for _ext in ('.in', '.txt'):
+        src_stdin = inputfilename[:-2] + _ext
+        if os.path.isfile(src_stdin):
+            shutil.copyfile(src_stdin, pld_base_dir+'/ifcc-test-output/'+subdirname+'/input.txt')
+            break
     jobs.append(subdirname)
     job_meta[subdirname] = {'folder': os.path.dirname(inputfilename), 'test': os.path.basename(inputfilename)}
 
@@ -283,7 +289,10 @@ for jobname in jobs:
         # test-case is a valid program. we should run it
         gccstatus=run_command("gcc -o exe-gcc asm-gcc.s", "gcc-link.txt")
     if gccstatus == 0: # then both compile and link stage went well
-        exegccstatus=run_command("./exe-gcc", "gcc-execute.txt")
+        _cmd = "./exe-gcc"
+        if os.path.exists("input.txt"):
+            _cmd += " < input.txt"
+        exegccstatus=run_command(_cmd, "gcc-execute.txt")
         if args.verbose >=2:
             dumpfile("gcc-execute.txt")
             
@@ -328,7 +337,10 @@ for jobname in jobs:
     ## both compilers  did produce an  executable, so now we  run both
     ## these executables and compare the results.
         
-    run_command("./exe-ifcc", "ifcc-execute.txt")
+    _cmd = "./exe-ifcc"
+    if os.path.exists("input.txt"):
+        _cmd += " < input.txt"
+    run_command(_cmd, "ifcc-execute.txt")
     if open("gcc-execute.txt").read() != open("ifcc-execute.txt").read() :
         reason = "different results at execution"
         print(f"TEST FAIL ({reason})")
