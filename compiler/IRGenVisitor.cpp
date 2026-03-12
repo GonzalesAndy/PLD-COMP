@@ -168,7 +168,9 @@ antlrcpp::Any IRGenVisitor::visitWhile_stmt(ifccParser::While_stmtContext *ctx)
 
     // Body block.
     cfg->current_bb = body_bb;
+    loopStack.push({cond_bb, afterwhile_bb});
     visit(ctx->block());
+    loopStack.pop();
 
     // Jump back to condition check.
     cfg->current_bb->exit_true  = cond_bb;
@@ -176,6 +178,34 @@ antlrcpp::Any IRGenVisitor::visitWhile_stmt(ifccParser::While_stmtContext *ctx)
 
     // Continue with code after while loop.
     cfg->current_bb = afterwhile_bb;
+    return 0;
+}
+
+antlrcpp::Any IRGenVisitor::visitBreak_stmt(ifccParser::Break_stmtContext *ctx)
+{
+    BasicBlock* break_target = loopStack.top().second;
+
+    cfg->current_bb->exit_true  = break_target;
+    cfg->current_bb->exit_false = nullptr;
+
+    // Dead block after break 
+    BasicBlock* dead = new BasicBlock(cfg, cfg->new_BB_name());
+    cfg->add_bb(dead);
+    cfg->current_bb = dead;
+    return 0;
+}
+
+antlrcpp::Any IRGenVisitor::visitContinue_stmt(ifccParser::Continue_stmtContext *ctx)
+{
+    BasicBlock* continue_target = loopStack.top().first;
+
+    cfg->current_bb->exit_true  = continue_target;
+    cfg->current_bb->exit_false = nullptr;
+
+    // Dead block code after continue 
+    BasicBlock* dead = new BasicBlock(cfg, cfg->new_BB_name());
+    cfg->add_bb(dead);
+    cfg->current_bb = dead;
     return 0;
 }
 
