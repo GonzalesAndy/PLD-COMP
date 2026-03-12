@@ -212,7 +212,27 @@ antlrcpp::Any CheckVisitor::visitCondition_stmt(ifccParser::Condition_stmtContex
 antlrcpp::Any CheckVisitor::visitWhile_stmt(ifccParser::While_stmtContext *ctx)
 {
     this->visit(ctx->expr());
+    loopDepth++;
     this->visit(ctx->block());
+    loopDepth--;
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitBreak_stmt(ifccParser::Break_stmtContext *ctx)
+{
+    if (loopDepth == 0) {
+        std::cerr << "error: 'break' statement outside of loop\n";
+        error = true;
+    }
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitContinue_stmt(ifccParser::Continue_stmtContext *ctx)
+{
+    if (loopDepth == 0) {
+        std::cerr << "error: 'continue' statement outside of loop\n";
+        error = true;
+    }
     return 0;
 }
 
