@@ -1,6 +1,6 @@
 int main() {
     int res = 0;
-    if (true) {
+    if (0 == 0) {
         int x = 42;
         res = x;
     } 
