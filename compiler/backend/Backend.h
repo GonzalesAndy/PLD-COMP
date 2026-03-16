@@ -70,7 +70,7 @@ public:
      * Convert a stack-slot index (byte offset from frame base) to the
      * addressing string used in assembly, e.g. "-8(%rbp)" on x86-64.
      */
-    virtual std::string var_to_addr(int index) const = 0;
+    virtual std::string var_to_addr(int index, int size) const = 0;
 
     /**
      * Emit the assembly for one IR instruction.

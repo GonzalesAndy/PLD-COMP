@@ -104,7 +104,9 @@ void CFG::gen_asm_epilogue(std::ostream& o)
 
 std::string CFG::IR_reg_to_asm(const std::string& name)
 {
-    return backend->var_to_addr(SymbolIndex.at(name));
+    int index = SymbolIndex.at(name);
+    int size  = sizeOf(SymbolType.at(name));
+    return backend->var_to_addr(index, size);
 }
 
 std::string CFG::add_to_symbol_table(const std::string& sourceName, Type t)
