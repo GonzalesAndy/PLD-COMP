@@ -27,6 +27,8 @@ std::string var_to_addr(int index, int size) const override;
 
     void emit_epilogue(std::ostream& o) override;
 
+    void emit_global_decl(const std::string& name, Type t, int value, std::ostream& o) override;
+
 private:
     // Resolve one parameter to its assembly operand
     std::string loc(const std::string& param, CFG* cfg) const;

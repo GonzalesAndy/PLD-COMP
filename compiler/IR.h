@@ -81,7 +81,9 @@ public:
 // ─────────────────────────────────────────────────────────────────────────────
 class CFG {
 public:
-    CFG(const std::string& funcName, Type returnType, const std::vector<std::pair<std::string,Type>>& funcParams, Backend* backend);
+    CFG(const std::string& funcName, Type returnType, const std::vector<std::pair<std::string,Type>>& funcParams, Backend* backend, const std::vector<std::string>& globalNames);
+
+    std::vector<std::string> globalNames;
 
     std::string funcName;
     Backend*    backend;   ///< active backend – swap to retarget
@@ -116,6 +118,7 @@ protected:
     SymbolTable symbolTable;
     std::map<std::string, Type> SymbolType;
     std::map<std::string, int>  SymbolIndex;
+    std::vector<std::string> globals; // List of global variable names
     int nextFreeSymbolIndex;
     int nextBBnumber;
     int nextTempIndex;

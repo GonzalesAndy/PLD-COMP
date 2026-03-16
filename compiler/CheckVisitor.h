@@ -22,13 +22,17 @@ public:
         virtual antlrcpp::Any visitFunc_decl(ifccParser::Func_declContext *ctx) override;
         virtual antlrcpp::Any visitBlock(ifccParser::BlockContext *ctx) override;
         virtual antlrcpp::Any visitDecl(ifccParser::DeclContext *ctx) override;
-        virtual antlrcpp::Any visitAssign_stmt(ifccParser::Assign_stmtContext *ctx) override;
+        virtual antlrcpp::Any visitExprAssign(ifccParser::ExprAssignContext *ctx) override;
         virtual antlrcpp::Any visitExprId(ifccParser::ExprIdContext *ctx) override;
         virtual antlrcpp::Any visitExprCall(ifccParser::ExprCallContext *ctx) override;
         virtual antlrcpp::Any visitReturn_stmt(ifccParser::Return_stmtContext *ctx) override;
         virtual antlrcpp::Any visitCondition_stmt(ifccParser::Condition_stmtContext *ctx) override;
         virtual antlrcpp::Any visitWhile_stmt(ifccParser::While_stmtContext *ctx) override;
-        
+        virtual antlrcpp::Any visitDo_while_stmt(ifccParser::Do_while_stmtContext *ctx) override;
+        virtual antlrcpp::Any visitFor_loop_stmt(ifccParser::For_loop_stmtContext *ctx) override;
+        virtual antlrcpp::Any visitBreak_stmt(ifccParser::Break_stmtContext *ctx) override;
+        virtual antlrcpp::Any visitContinue_stmt(ifccParser::Continue_stmtContext *ctx) override;
+
         virtual antlrcpp::Any visitCompound_assign_stmt(ifccParser::Compound_assign_stmtContext *ctx) override;
         virtual antlrcpp::Any visitPreIncrDecrStmt(ifccParser::PreIncrDecrStmtContext *ctx) override;
         virtual antlrcpp::Any visitPostIncrDecrStmt(ifccParser::PostIncrDecrStmtContext *ctx) override;
@@ -51,4 +55,5 @@ private:
         SymbolTable                 symbolTable;
         Type                        currentReturnType = Type::VOID;
         bool                        error = false;
+        int                         loopDepth = 0; // tracks nesting level of loops
 };

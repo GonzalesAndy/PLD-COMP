@@ -54,9 +54,10 @@ void BasicBlock::gen_asm(std::ostream& o)
 CFG::CFG(const std::string&                              funcName,
          Type                                            returnType,
          const std::vector<std::pair<std::string,Type>>& funcParams,
-         Backend*                                        backend)
+         Backend*                                        backend,
+         const std::vector<std::string>&                  globalNames)
     : funcName(funcName), returnType(returnType), funcParams(funcParams),
-      backend(backend), current_bb(nullptr),
+      backend(backend), globalNames(globalNames), current_bb(nullptr),
       nextFreeSymbolIndex(0), nextBBnumber(0), nextTempIndex(0), nextVarId(0)
 {
     // Allouer les paramètres EN PREMIER dans la symbol table
@@ -104,6 +105,17 @@ void CFG::gen_asm_epilogue(std::ostream& o)
 
 std::string CFG::IR_reg_to_asm(const std::string& name)
 {
+    // Check if the name corresponds to a global variable
+    for (const auto& g : globalNames) {
+        if (g == name) {
+#ifdef __APPLE__
+            return "_" + name + "(%rip)";
+#else
+            return name + "(%rip)";
+#endif
+        }
+    }
+    // Fallback to stack-allocated variable
     int index = SymbolIndex.at(name);
     int size  = sizeOf(SymbolType.at(name));
     return backend->var_to_addr(index, size);
@@ -131,7 +143,16 @@ std::string CFG::create_new_tempvar(Type t)
 
 std::string CFG::get_var_ir_name(const std::string& sourceName)
 {
-    return symbolTable.lookup(sourceName).irName;
+    if (symbolTable.isDeclared(sourceName)) {
+        return symbolTable.lookup(sourceName).irName;
+    }
+    // Check globals
+    for (const auto& g : globalNames) {
+        if (g == sourceName) {
+            return sourceName; // For globals, IR name == Source name
+        }
+    }
+    throw std::runtime_error("Symbol not found: " + sourceName);
 }
 
 int CFG::get_var_index(const std::string& name)

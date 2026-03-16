@@ -35,6 +35,14 @@ static Type parseReturnType(ifccParser::Return_typeContext* retCtx)
 
 antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
 {
+    // Initialiser la table des symboles avec le scope global (profondeur 0)
+    symbolTable = SymbolTable();
+    symbolTable.enterScope();
+
+    // Ajouter les fonctions standard
+    funcTable["getchar"] = {Type::INT, {}};
+    funcTable["putchar"] = {Type::INT, {Type::INT}};
+
     // Passe 1 : enregistrer toutes les signatures (déclarations + définitions)
     for (auto decl : ctx->func_decl()) {
         std::string name = decl->ID()->getText();
@@ -60,9 +68,30 @@ antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
             }
         }
         if (funcTable.count(name)) {
-            // Already declared: check consistency (could add checks here)
+            // Verification de la coherence des appels de fonctions et leurs parametres 4.15
+            const FuncSignature& previous = funcTable[name];
+            //coherence type de retour
+            if (previous.returnType != sig.returnType) {
+                std::cerr << "error: conflicting return types for function '" << name << "'\n";
+                error = true;
+            }
+            //coherence nombre de parametres
+            if (previous.paramTypes.size() != sig.paramTypes.size()) {
+                std::cerr << "error: conflicting number of parameters for function '" << name << "'\n";
+                error = true;
+            }
+            //coherence types des parametres
+            if (previous.paramTypes != sig.paramTypes) {
+                std::cerr << "error: conflicting parameter types for function '" << name << "'\n";
+                error = true;
+            }
         }
         funcTable[name] = sig;
+    }
+
+    // Déclarations globales
+    for (auto decl : ctx->decl()) {
+        this->visit(decl);
     }
 
     // Vérifier qu'un main int existe
@@ -76,6 +105,24 @@ antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
         this->visit(func);
     }
 
+    // Quitter le scope global
+    auto globalVars = symbolTable.leaveScope();
+    for (auto& [name, sym] : globalVars) {
+        if (!sym.used) {
+            std::cerr << "warning: global variable '" << name << "' declared but never used\n";
+        }
+    }
+    for (auto& [name, sig] : funcTable) {
+        bool defined = false;
+        for (auto func : ctx->func_def()) {
+            if (func->ID()->getText() == name) { defined = true; break; }
+        }
+        if (!defined && name != "putchar" && name != "getchar") {
+            std::cerr << "error: function '" << name << "' declared but never defined\n";
+            error = true;
+        }
+    }
+
     return 0;
 }
 
@@ -87,11 +134,10 @@ antlrcpp::Any CheckVisitor::visitFunc_decl(ifccParser::Func_declContext *ctx)
 
 antlrcpp::Any CheckVisitor::visitFunc_def(ifccParser::Func_defContext *ctx)
 {
-    // Réinitialiser la symbol table locale pour cette fonction
-    symbolTable = SymbolTable();
+    // Ne PAS réinitialiser symbolTable ici, on conserve le scope global
     currentReturnType = parseReturnType(ctx->return_type());
 
-    symbolTable.enterScope();
+    symbolTable.enterScope(); // Scope de la fonction (paramètres + corps)
 
     // Enregistrer les paramètres comme variables locales
     if (ctx->param_list()) {
@@ -167,15 +213,24 @@ antlrcpp::Any CheckVisitor::visitDecl(ifccParser::DeclContext *ctx)
     return 0;
 }
 
-antlrcpp::Any CheckVisitor::visitAssign_stmt(ifccParser::Assign_stmtContext *ctx)
+antlrcpp::Any CheckVisitor::visitExprAssign(ifccParser::ExprAssignContext *ctx)
 {
-    std::string lhs = ctx->ID()->getText();
+    auto* lhsExpr = ctx->expr(0);
+    auto* lhsId = dynamic_cast<ifccParser::ExprIdContext*>(lhsExpr);
+    if (lhsId == nullptr) {
+        std::cerr << "error: left-hand side of assignment must be a variable\n";
+        error = true;
+        return 0;
+    }
+
+    std::string lhs = lhsId->ID()->getText();
     if (!symbolTable.isDeclared(lhs)) {
         std::cerr << "error: variable '" << lhs << "' used but not declared\n";
         error = true;
         return 0;
     }
-    this->visit(ctx->expr());
+
+    this->visit(ctx->expr(1));
     return 0;
 }
 
@@ -200,6 +255,7 @@ antlrcpp::Any CheckVisitor::visitExprCall(ifccParser::ExprCallContext *ctx)
         error = true;
         return 0;
     }
+    
 
     const FuncSignature& sig = funcTable[name];
     int expected = (int)sig.paramTypes.size();
@@ -248,7 +304,47 @@ antlrcpp::Any CheckVisitor::visitCondition_stmt(ifccParser::Condition_stmtContex
 antlrcpp::Any CheckVisitor::visitWhile_stmt(ifccParser::While_stmtContext *ctx)
 {
     this->visit(ctx->expr());
+    loopDepth++;
     this->visit(ctx->block());
+    loopDepth--;
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitDo_while_stmt(ifccParser::Do_while_stmtContext *ctx)
+{
+    loopDepth++;
+    this->visit(ctx->block());
+    loopDepth--;
+    this->visit(ctx->expr());
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitFor_loop_stmt(ifccParser::For_loop_stmtContext *ctx)
+{
+    this->visit(ctx->expr(0)); // init
+    this->visit(ctx->expr(1)); // cond
+    this->visit(ctx->expr(2)); // step
+    loopDepth++;
+    this->visit(ctx->block());
+    loopDepth--;
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitBreak_stmt(ifccParser::Break_stmtContext *ctx)
+{
+    if (loopDepth == 0) {
+        std::cerr << "error: 'break' statement outside of loop\n";
+        error = true;
+    }
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitContinue_stmt(ifccParser::Continue_stmtContext *ctx)
+{
+    if (loopDepth == 0) {
+        std::cerr << "error: 'continue' statement outside of loop\n";
+        error = true;
+    }
     return 0;
 }
 
