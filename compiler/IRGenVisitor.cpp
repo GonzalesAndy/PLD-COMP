@@ -109,13 +109,16 @@ antlrcpp::Any IRGenVisitor::visitDeclarator(ifccParser::DeclaratorContext *ctx)
     return 0;
 }
 
-antlrcpp::Any IRGenVisitor::visitAssign_stmt(ifccParser::Assign_stmtContext *ctx)
+antlrcpp::Any IRGenVisitor::visitExprAssign(ifccParser::ExprAssignContext *ctx)
 {
-    std::string name = ctx->ID()->getText();
+    auto* lhsExpr = ctx->expr(0);
+    auto* lhsId = dynamic_cast<ifccParser::ExprIdContext*>(lhsExpr);
+
+    std::string name = lhsId->ID()->getText();
     std::string irName = cfg->get_var_ir_name(name);
-    std::string src  = VISIT_STR(ctx->expr());
+    std::string src  = VISIT_STR(ctx->expr(1));
     cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {irName, src});
-    return 0;
+    return irName;
 }
 
 antlrcpp::Any IRGenVisitor::visitReturn_stmt(ifccParser::Return_stmtContext *ctx)

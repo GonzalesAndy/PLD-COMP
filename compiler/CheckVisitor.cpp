@@ -177,15 +177,24 @@ antlrcpp::Any CheckVisitor::visitDecl(ifccParser::DeclContext *ctx)
     return 0;
 }
 
-antlrcpp::Any CheckVisitor::visitAssign_stmt(ifccParser::Assign_stmtContext *ctx)
+antlrcpp::Any CheckVisitor::visitExprAssign(ifccParser::ExprAssignContext *ctx)
 {
-    std::string lhs = ctx->ID()->getText();
+    auto* lhsExpr = ctx->expr(0);
+    auto* lhsId = dynamic_cast<ifccParser::ExprIdContext*>(lhsExpr);
+    if (lhsId == nullptr) {
+        std::cerr << "error: left-hand side of assignment must be a variable\n";
+        error = true;
+        return 0;
+    }
+
+    std::string lhs = lhsId->ID()->getText();
     if (!symbolTable.isDeclared(lhs)) {
         std::cerr << "error: variable '" << lhs << "' used but not declared\n";
         error = true;
         return 0;
     }
-    this->visit(ctx->expr());
+
+    this->visit(ctx->expr(1));
     return 0;
 }
 

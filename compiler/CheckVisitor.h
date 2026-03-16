@@ -22,7 +22,7 @@ public:
         virtual antlrcpp::Any visitFunc_decl(ifccParser::Func_declContext *ctx) override;
         virtual antlrcpp::Any visitBlock(ifccParser::BlockContext *ctx) override;
         virtual antlrcpp::Any visitDecl(ifccParser::DeclContext *ctx) override;
-        virtual antlrcpp::Any visitAssign_stmt(ifccParser::Assign_stmtContext *ctx) override;
+        virtual antlrcpp::Any visitExprAssign(ifccParser::ExprAssignContext *ctx) override;
         virtual antlrcpp::Any visitExprId(ifccParser::ExprIdContext *ctx) override;
         virtual antlrcpp::Any visitExprCall(ifccParser::ExprCallContext *ctx) override;
         virtual antlrcpp::Any visitReturn_stmt(ifccParser::Return_stmtContext *ctx) override;
