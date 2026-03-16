@@ -87,6 +87,7 @@ private:
     std::vector<CFG*> cfgs;
     std::vector<std::string> globalOrderedNames;
     std::map<std::string, int> globalInitialValues;
+    std::map<std::string, Type> globalTypesMap;  ///< type of each global variable
 
     // Stack of (continue_target, break_target) for nested loops
     std::stack<std::pair<BasicBlock*, BasicBlock*>> loopStack;

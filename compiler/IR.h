@@ -84,6 +84,7 @@ public:
     CFG(const std::string& funcName, Type returnType, const std::vector<std::pair<std::string,Type>>& funcParams, Backend* backend, const std::vector<std::string>& globalNames);
 
     std::vector<std::string> globalNames;
+    std::map<std::string, Type> globalTypes;  ///< type of each global variable
 
     std::string funcName;
     Backend*    backend;   ///< active backend – swap to retarget

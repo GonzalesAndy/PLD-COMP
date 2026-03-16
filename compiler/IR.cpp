@@ -162,6 +162,9 @@ int CFG::get_var_index(const std::string& name)
 
 Type CFG::get_var_type(const std::string& name)
 {
+    // Check global variables first
+    auto it = globalTypes.find(name);
+    if (it != globalTypes.end()) return it->second;
     return SymbolType.at(name);
 }
 

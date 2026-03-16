@@ -60,6 +60,7 @@ antlrcpp::Any IRGenVisitor::visitFunc_def(ifccParser::Func_defContext *ctx)
 
     // Créer un CFG frais pour cette fonction, en lui passant les noms des variables globales
     cfg = new CFG(funcName, returnType, params, backend, globalOrderedNames);
+    cfg->globalTypes = globalTypesMap;
     cfgs.push_back(cfg);
 
     // Visiter le corps (stmts + return optionnel)
@@ -128,6 +129,7 @@ antlrcpp::Any IRGenVisitor::visitDeclarator(ifccParser::DeclaratorContext *ctx)
     } else {
         // Variable globale
         globalOrderedNames.push_back(name);
+        globalTypesMap[name] = varType;
         int val = 0;
         if (ctx->expr()) {
             std::string src = VISIT_STR(ctx->expr());
@@ -679,7 +681,8 @@ antlrcpp::Any IRGenVisitor::visitExprBitor(ifccParser::ExprBitorContext *ctx)
 void IRGenVisitor::gen_asm_globals(std::ostream& o)
 {
     for (const auto& name : globalOrderedNames) {
-        backend->emit_global_decl(name, Type::INT, globalInitialValues[name], o);
+        Type gtype = globalTypesMap.count(name) ? globalTypesMap.at(name) : Type::INT;
+        backend->emit_global_decl(name, gtype, globalInitialValues[name], o);
     }
 }
 
