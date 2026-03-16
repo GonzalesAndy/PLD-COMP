@@ -27,6 +27,7 @@ public:
         virtual antlrcpp::Any visitExprCall(ifccParser::ExprCallContext *ctx) override;
         virtual antlrcpp::Any visitReturn_stmt(ifccParser::Return_stmtContext *ctx) override;
         virtual antlrcpp::Any visitCondition_stmt(ifccParser::Condition_stmtContext *ctx) override;
+        virtual antlrcpp::Any visitSwitch_stmt(ifccParser::Switch_stmtContext *ctx) override;
         virtual antlrcpp::Any visitWhile_stmt(ifccParser::While_stmtContext *ctx) override;
         virtual antlrcpp::Any visitDo_while_stmt(ifccParser::Do_while_stmtContext *ctx) override;
         virtual antlrcpp::Any visitFor_loop_stmt(ifccParser::For_loop_stmtContext *ctx) override;
@@ -75,6 +76,7 @@ private:
         Type                        currentReturnType = Type::VOID;
         bool                        error = false;
         int                         loopDepth = 0; // tracks nesting level of loops
+        int                         switchDepth = 0; // tracks nesting level of switches
 
         // Map qui stocke le type de chaque expression (pour IRGenVisitor)
         std::map<ifccParser::ExprContext*, Type> exprTypes;

@@ -36,6 +36,50 @@ static Type parseReturnType(ifccParser::Return_typeContext* retCtx)
     return parseType(retCtx->type());
 }
 
+static int evalConstExprForCase(ifccParser::ExprContext* ctx)
+{
+    if (auto c = dynamic_cast<ifccParser::ExprConstContext*>(ctx)) {
+        return std::stoi(c->CONST()->getText());
+    }
+    if (auto ch = dynamic_cast<ifccParser::ExprCharContext*>(ctx)) {
+        std::string txt = ch->CHAR()->getText();
+        if (txt.size() == 3) return static_cast<unsigned char>(txt[1]);
+        if (txt == "'\\n'") return '\n';
+        if (txt == "'\\t'") return '\t';
+        if (txt == "'\\r'") return '\r';
+        if (txt == "'\\0'") return '\0';
+        if (txt == "'\\\\'") return '\\';
+        if (txt == "'\\''") return '\'';
+        throw std::runtime_error("invalid char literal in case label");
+    }
+    if (auto p = dynamic_cast<ifccParser::ExprParenContext*>(ctx)) {
+        return evalConstExprForCase(p->expr());
+    }
+    if (auto umin = dynamic_cast<ifccParser::ExprUnaryMinusContext*>(ctx)) {
+        return -evalConstExprForCase(umin->expr());
+    }
+    if (auto unot = dynamic_cast<ifccParser::ExprNotContext*>(ctx)) {
+        return !evalConstExprForCase(unot->expr());
+    }
+    if (auto addsub = dynamic_cast<ifccParser::ExprAddSubContext*>(ctx)) {
+        int l = evalConstExprForCase(addsub->expr(0));
+        int r = evalConstExprForCase(addsub->expr(1));
+        return (addsub->op->getText() == "+") ? (l + r) : (l - r);
+    }
+    if (auto muldiv = dynamic_cast<ifccParser::ExprMulDivModContext*>(ctx)) {
+        int l = evalConstExprForCase(muldiv->expr(0));
+        int r = evalConstExprForCase(muldiv->expr(1));
+        if (muldiv->op->getText() == "*") return l * r;
+        if (muldiv->op->getText() == "/") {
+            if (r == 0) throw std::runtime_error("division by zero in case label");
+            return l / r;
+        }
+        if (r == 0) throw std::runtime_error("modulo by zero in case label");
+        return l % r;
+    }
+    throw std::runtime_error("case label is not an integer constant expression");
+}
+
 antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
 {
     // Initialiser la table des symboles avec le scope global (profondeur 0)
@@ -326,6 +370,51 @@ antlrcpp::Any CheckVisitor::visitCondition_stmt(ifccParser::Condition_stmtContex
     return 0;
 }
 
+antlrcpp::Any CheckVisitor::visitSwitch_stmt(ifccParser::Switch_stmtContext *ctx)
+{
+    Type switchType = std::any_cast<Type>(this->visit(ctx->expr()));
+    if (switchType != Type::INT && switchType != Type::CHAR) {
+        std::cerr << "error: switch expression must have integral type (int or char)\n";
+        error = true;
+    }
+
+    std::set<int> seenCaseValues;
+    bool hasDefault = false;
+
+    for (auto item : ctx->switch_item()) {
+        auto label = item->switch_label();
+        if (label->expr() != nullptr) {
+            this->visit(label->expr());
+            try {
+                int v = evalConstExprForCase(label->expr());
+                if (!seenCaseValues.insert(v).second) {
+                    std::cerr << "error: duplicate case label value " << v << "\n";
+                    error = true;
+                }
+            } catch (const std::runtime_error& e) {
+                std::cerr << "error: " << e.what() << "\n";
+                error = true;
+            }
+        } else {
+            if (hasDefault) {
+                std::cerr << "error: duplicate default label in switch\n";
+                error = true;
+            }
+            hasDefault = true;
+        }
+    }
+
+    switchDepth++;
+    for (auto item : ctx->switch_item()) {
+        for (auto stmt : item->stmt()) {
+            this->visit(stmt);
+        }
+    }
+    switchDepth--;
+
+    return 0;
+}
+
 antlrcpp::Any CheckVisitor::visitWhile_stmt(ifccParser::While_stmtContext *ctx)
 {
     this->visit(ctx->expr());
@@ -357,8 +446,8 @@ antlrcpp::Any CheckVisitor::visitFor_loop_stmt(ifccParser::For_loop_stmtContext 
 
 antlrcpp::Any CheckVisitor::visitBreak_stmt(ifccParser::Break_stmtContext *ctx)
 {
-    if (loopDepth == 0) {
-        std::cerr << "error: 'break' statement outside of loop\n";
+    if (loopDepth == 0 && switchDepth == 0) {
+        std::cerr << "error: 'break' statement outside of loop or switch\n";
         error = true;
     }
     return 0;

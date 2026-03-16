@@ -21,6 +21,7 @@ stmt : deref_assign_stmt
      | incr_decr_stmt
      | decl
      | condition_stmt
+     | switch_stmt
      | while_stmt
      | return_stmt
      | break_stmt
@@ -38,6 +39,11 @@ for_loop_stmt : 'for' '(' expr ';' expr ';' expr ')' block ;
 break_stmt : 'break' ';' ;
 continue_stmt : 'continue' ';' ;
 condition_stmt : 'if' '(' expr ')' block ('else' block)? ;
+switch_stmt : 'switch' '(' expr ')' '{' switch_item* '}' ;
+switch_item : switch_label stmt* ;
+switch_label : 'case' expr ':'
+             | 'default' ':'
+             ;
 compound_assign_stmt : ID op=('+=' | '-=' | '*=' | '/=' | '%=' | '&=' | '|=' | '^=') expr ';' ;
 incr_decr_stmt : ('++' | '--') ID ';'     # preIncrDecrStmt
                | ID ('++' | '--') ';'     # postIncrDecrStmt

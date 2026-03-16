@@ -42,6 +42,7 @@ public:
     virtual antlrcpp::Any visitDecl(ifccParser::DeclContext *ctx) override;
     virtual antlrcpp::Any visitDeclarator(ifccParser::DeclaratorContext *ctx) override;
     virtual antlrcpp::Any visitCondition_stmt(ifccParser::Condition_stmtContext *ctx) override;
+    virtual antlrcpp::Any visitSwitch_stmt(ifccParser::Switch_stmtContext *ctx) override;
     virtual antlrcpp::Any visitWhile_stmt(ifccParser::While_stmtContext *ctx) override;
     virtual antlrcpp::Any visitDo_while_stmt(ifccParser::Do_while_stmtContext *ctx) override;
     virtual antlrcpp::Any visitFor_loop_stmt(ifccParser::For_loop_stmtContext *ctx) override;
@@ -89,8 +90,9 @@ private:
     std::map<std::string, int> globalInitialValues;
     std::map<std::string, Type> globalTypesMap;  ///< type of each global variable
 
-    // Stack of (continue_target, break_target) for nested loops
-    std::stack<std::pair<BasicBlock*, BasicBlock*>> loopStack;
+    // Targets for nested control-flow constructs.
+    std::stack<BasicBlock*> continueStack;
+    std::stack<BasicBlock*> breakStack;
 
     //Map les noms de variables à leurs valeurs constantes (pour propagation de constantes)
     std::map<std::string,int> constValues;
