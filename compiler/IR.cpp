@@ -113,8 +113,17 @@ std::string CFG::add_to_symbol_table(const std::string& sourceName, Type t)
     symbolTable.declare(sourceName, t, irName);
     
     SymbolType[irName]  = t;
+    if (t == Type::DOUBLE){
+        // Force l'alignement de la pile à 8 octets pour stocker le double
+        if (nextFreeSymbolIndex % 8 != 0) {
+            nextFreeSymbolIndex += (8 - (nextFreeSymbolIndex % 8));
+        }
+        nextFreeSymbolIndex += 8;
+    } else {
+        nextFreeSymbolIndex += 4;
+    }
+    
     SymbolIndex[irName] = nextFreeSymbolIndex;
-    nextFreeSymbolIndex += 4;
     return irName;
 }
 
@@ -122,8 +131,17 @@ std::string CFG::create_new_tempvar(Type t)
 {
     std::string name = "!tmp" + std::to_string(nextTempIndex++);
     SymbolType[name] = t;
+    if (t == Type::DOUBLE){
+        // Force l'alignement de la pile à 8 octets pour stocker le temp double
+        if (nextFreeSymbolIndex % 8 != 0) {
+            nextFreeSymbolIndex += (8 - (nextFreeSymbolIndex % 8));
+        }
+        nextFreeSymbolIndex += 8;
+    } else {
+        nextFreeSymbolIndex += 4;
+    }
+    
     SymbolIndex[name] = nextFreeSymbolIndex;
-    nextFreeSymbolIndex += 4;
     return name;
 }
 
@@ -146,3 +164,4 @@ std::string CFG::new_BB_name()
 {
     return funcName + "_BB_" + std::to_string(nextBBnumber++);
 }
+

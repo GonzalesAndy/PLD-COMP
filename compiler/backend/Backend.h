@@ -41,6 +41,10 @@ enum class Operation {
      * Émis uniquement dans le prologue de chaque fonction.
      */
     param,
+    int_to_double,
+    double_to_int,
+    char_to_double,
+    char_to_int,
 };
 
 

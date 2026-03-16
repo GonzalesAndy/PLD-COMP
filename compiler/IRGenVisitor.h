@@ -83,4 +83,6 @@ private:
     std::pair<std::string,std::string> evalBinary(
         ifccParser::ExprContext* left,
         ifccParser::ExprContext* right);
+
+    std::string insertConversion(const std::string& src, Type from, Type to);
 };

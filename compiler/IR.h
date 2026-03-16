@@ -110,6 +110,8 @@ public:
     std::string new_BB_name();
     BasicBlock* current_bb;
 
+    Type get_return_type() const { return returnType; }
+
 protected:
     Type returnType;
     std::vector<std::pair<std::string, Type>> funcParams;

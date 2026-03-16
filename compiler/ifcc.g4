@@ -8,15 +8,17 @@ func_def : return_type ID '(' param_list? ')' '{' (stmt)* return_stmt? '}' ;
 
 func_decl : return_type ID '(' param_list? ')' ';' ;
 
-return_type : 'int' | 'void' ;
+return_type : type | 'void';
+
+type : 'int' | 'char' | 'double' ;
 
 param_list : param (',' param)* ;
 
-param : 'int' ID ;
+param : type ID ;
 
 block : '{' (stmt)* '}' ;
 
-decl : 'int' declarator (',' declarator)* ';' ;
+decl : type declarator (',' declarator)* ';' ;
 
 declarator : ID ('=' expr)? ;
 
@@ -71,7 +73,7 @@ expr : '!' expr                              # exprNot
 
 
 RETURN : 'return' ;
-CONST  : [0-9]+ ;
+CONST  : [0-9]+ '.' [0-9]+ ([eE][+-]?[0-9]+)? | [0-9]+ [eE][+-]?[0-9]+ | [0-9]+ ;
 CHAR   : '\'' (~['\\] | '\\' .) '\'' ;
 ID     : [a-zA-Z_][a-zA-Z0-9_]* ;
 COMMENT : '/*' .*? '*/' -> skip ;
