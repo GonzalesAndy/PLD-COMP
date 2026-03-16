@@ -19,6 +19,9 @@ static Type parseType(ifccParser::TypeContext* typeCtx)
     if (base.find("char") != std::string::npos) {
         return isPtr ? Type::CHAR_PTR : Type::CHAR;
     }
+    if (base.find("double") != std::string::npos) {
+        return Type::DOUBLE;
+    }
 
     return Type::INT;  // défaut
 }
@@ -143,8 +146,9 @@ antlrcpp::Any CheckVisitor::visitFunc_def(ifccParser::Func_defContext *ctx)
     if (ctx->param_list()) {
         for (auto p : ctx->param_list()->param()) {
             std::string name = p->ID()->getText();
+            Type paramType = parseType(p->type());
             if (symbolTable.isDeclaredInCurrentScope(name)) {
-                std::cerr << "error: duplicate parameter '" << name << "'\n";
+                std::cerr << "error: duplicate parameter '" << name << "'";
                 error = true;
             }
             symbolTable.declare(name, parseType(p->type()));
@@ -193,12 +197,9 @@ antlrcpp::Any CheckVisitor::visitDecl(ifccParser::DeclContext *ctx)
     for (auto decl : ctx->declarator()) {
         std::string varName = decl->ID()->getText();
         if (symbolTable.isDeclaredInCurrentScope(varName)) {
-            std::cerr << "error: variable '" << varName << "' already declared\n";
+            std::cerr << "error: variable '" << varName << "' already declared";
             error = true;
             return 0;
-        }
-        if (decl->expr()) {
-            this->visit(decl->expr());
         }
 
         // Gérer le '*' optionnel du declarator (int *p vs int p)
@@ -206,6 +207,15 @@ antlrcpp::Any CheckVisitor::visitDecl(ifccParser::DeclContext *ctx)
         if (decl->children.size() > 0 && decl->children[0]->getText() == "*") {
             // Le declarator commence par '*', donc on a un pointeur
             varType = pointerTo(baseType);
+        }
+
+        if (decl->expr()) {
+            Type exprType = std::any_cast<Type>(this->visit(decl->expr()));
+            if (!canConvertImplicitly(exprType, varType)) {
+                std::cerr << "error: cannot initialize variable '" << varName << "' of type '" << typeToString(varType)
+                          << "' with expression of type '" << typeToString(exprType) << "'";
+                error = true;
+            }
         }
 
         symbolTable.declare(varName, varType);
@@ -220,31 +230,27 @@ antlrcpp::Any CheckVisitor::visitExprAssign(ifccParser::ExprAssignContext *ctx)
     if (lhsId == nullptr) {
         std::cerr << "error: left-hand side of assignment must be a variable\n";
         error = true;
-        return 0;
+        return Type::INT;
     }
 
     std::string lhs = lhsId->ID()->getText();
     if (!symbolTable.isDeclared(lhs)) {
         std::cerr << "error: variable '" << lhs << "' used but not declared\n";
         error = true;
-        return 0;
+        return Type::INT;
     }
 
-    this->visit(ctx->expr(1));
-    return 0;
-}
+    Type varType = symbolTable.lookup(lhs).type;
+    Type exprType = std::any_cast<Type>(this->visit(ctx->expr(1)));
 
-antlrcpp::Any CheckVisitor::visitExprId(ifccParser::ExprIdContext *ctx)
-{
-    std::string varName = ctx->ID()->getText();
-    if (!symbolTable.isDeclared(varName)) {
-        std::cerr << "error: variable '" << varName << "' used but not declared\n";
+    if(!canConvertImplicitly(exprType, varType)) {
+        std::cerr << "error: cannot assign expression of type '" << typeToString(exprType)
+                  << "' to variable '" << lhs << "' of type '" << typeToString(varType) << "'";
         error = true;
-        return 0;
     }
-    symbolTable.markUsed(varName);
-    return 0;
+    exprTypes[ctx] = varType; return varType;
 }
+
 
 antlrcpp::Any CheckVisitor::visitExprCall(ifccParser::ExprCallContext *ctx)
 {
@@ -253,7 +259,8 @@ antlrcpp::Any CheckVisitor::visitExprCall(ifccParser::ExprCallContext *ctx)
     if (!funcTable.count(name)) {
         std::cerr << "error: call to undefined function '" << name << "'\n";
         error = true;
-        return 0;
+        exprTypes[ctx] = Type::VOID;
+        return Type::VOID;
     }
     
 
@@ -264,14 +271,26 @@ antlrcpp::Any CheckVisitor::visitExprCall(ifccParser::ExprCallContext *ctx)
         std::cerr << "error: function '" << name << "' expects " << expected
                   << " argument(s), got " << got << "\n";
         error = true;
-        return 0;
+        exprTypes[ctx] = sig.returnType;
+        return sig.returnType;
     }
 
-    // Visiter chaque argument
-    for (auto arg : ctx->expr()) {
-        this->visit(arg);
+    // Visiter et valider chaque argument
+    for (size_t i = 0; i < ctx->expr().size(); i++) {
+        Type argType = std::any_cast<Type>(visit(ctx->expr(i)));
+        Type paramType = sig.paramTypes[i];
+        
+        // Vérifier la conversion implicite
+        if (!canConvertImplicitly(argType, paramType)) {
+            std::cerr << "error: cannot convert argument " << (i+1) 
+                      << " from " << typeToString(argType) 
+                      << " to " << typeToString(paramType) << "\n";
+            error = true;
+        }
     }
-    return 0;
+    
+    exprTypes[ctx] = sig.returnType;
+    return sig.returnType;
 }
 
 antlrcpp::Any CheckVisitor::visitReturn_stmt(ifccParser::Return_stmtContext *ctx)
@@ -280,8 +299,14 @@ antlrcpp::Any CheckVisitor::visitReturn_stmt(ifccParser::Return_stmtContext *ctx
         if (currentReturnType == Type::VOID) {
             std::cerr << "error: return with value in void function\n";
             error = true;
+        } else {
+            Type exprType = std::any_cast<Type>(this->visit(ctx->expr()));
+            if (!canConvertImplicitly(exprType, currentReturnType)) {
+                std::cerr << "error: cannot return expression of type '" << typeToString(exprType)
+                          << "' from function with return type '" << typeToString(currentReturnType) << "'\n";
+                error = true;
+            }
         }
-        this->visit(ctx->expr());
     } else {
         if (currentReturnType != Type::VOID) {
             std::cerr << "error: return without value in non-void function\n";
@@ -400,11 +425,14 @@ antlrcpp::Any CheckVisitor::visitExprPreIncr(ifccParser::ExprPreIncrContext *ctx
     if (!symbolTable.isDeclared(varName)) {
         std::cerr << "error: variable '" << varName << "' used but not declared\n";
         error = true;
-        return 0;
+        exprTypes[ctx] = Type::INT;
+        return Type::INT;
     }
     
     symbolTable.markUsed(varName);
-    return 0;
+    Type varType = symbolTable.lookup(varName).type;
+    exprTypes[ctx] = varType;
+    return varType;
 }
 
 antlrcpp::Any CheckVisitor::visitExprPreDecr(ifccParser::ExprPreDecrContext *ctx)
@@ -414,11 +442,14 @@ antlrcpp::Any CheckVisitor::visitExprPreDecr(ifccParser::ExprPreDecrContext *ctx
     if (!symbolTable.isDeclared(varName)) {
         std::cerr << "error: variable '" << varName << "' used but not declared\n";
         error = true;
-        return 0;
+        exprTypes[ctx] = Type::INT;
+        return Type::INT;
     }
     
     symbolTable.markUsed(varName);
-    return 0;
+    Type varType = symbolTable.lookup(varName).type;
+    exprTypes[ctx] = varType;
+    return varType;
 }
 
 antlrcpp::Any CheckVisitor::visitExprPostIncr(ifccParser::ExprPostIncrContext *ctx)
@@ -428,11 +459,14 @@ antlrcpp::Any CheckVisitor::visitExprPostIncr(ifccParser::ExprPostIncrContext *c
     if (!symbolTable.isDeclared(varName)) {
         std::cerr << "error: variable '" << varName << "' used but not declared\n";
         error = true;
-        return 0;
+        exprTypes[ctx] = Type::INT;
+        return Type::INT;
     }
     
     symbolTable.markUsed(varName);
-    return 0;
+    Type varType = symbolTable.lookup(varName).type;
+    exprTypes[ctx] = varType;
+    return varType;
 }
 
 antlrcpp::Any CheckVisitor::visitExprPostDecr(ifccParser::ExprPostDecrContext *ctx)
@@ -442,16 +476,18 @@ antlrcpp::Any CheckVisitor::visitExprPostDecr(ifccParser::ExprPostDecrContext *c
     if (!symbolTable.isDeclared(varName)) {
         std::cerr << "error: variable '" << varName << "' used but not declared\n";
         error = true;
-        return 0;
+        exprTypes[ctx] = Type::INT;
+        return Type::INT;
     }
 
     symbolTable.markUsed(varName);
-    return 0;
+    Type varType = symbolTable.lookup(varName).type;
+    exprTypes[ctx] = varType;
+    return varType;
 }
 
 antlrcpp::Any CheckVisitor::visitExprAddressOf(ifccParser::ExprAddressOfContext *ctx)
 {
-    // &x requiert que x soit une lvalue (variable)
     std::string varName = ctx->ID()->getText();
 
     if (!symbolTable.isDeclared(varName)) {
@@ -461,15 +497,25 @@ antlrcpp::Any CheckVisitor::visitExprAddressOf(ifccParser::ExprAddressOfContext 
     }
 
     symbolTable.markUsed(varName);
-    return 0;
+    Type varType = symbolTable.lookup(varName).type;
+    Type resType = pointerTo(varType);
+    exprTypes[ctx] = resType;
+    return resType;
 }
 
 antlrcpp::Any CheckVisitor::visitExprDereference(ifccParser::ExprDereferenceContext *ctx)
 {
     // Visiter l'expression déréférencée
-    this->visit(ctx->expr());
+    Type exprType = std::any_cast<Type>(this->visit(ctx->expr()));
 
     // Note: on ne peut pas vérifier ici que l'expression est bien un pointeur
+    // car on n'a pas de système de types pour les expressions.
+    // Cette vérification sera faite au niveau IRGen ou on peut la faire
+    // de manière simplifiée si on garde le type des variables.
+    
+    Type resType = isPointer(exprType) ? pointedType(exprType) : Type::INT;
+    exprTypes[ctx] = resType;
+    return resType; //on ne peut pas vérifier ici que l'expression est bien un pointeur
     // car on n'a pas de système de types pour les expressions.
     // Cette vérification sera faite au niveau IRGen ou on peut la faire
     // de manière simplifiée si on garde le type des variables.
@@ -486,3 +532,204 @@ antlrcpp::Any CheckVisitor::visitDeref_assign_stmt(ifccParser::Deref_assign_stmt
 
     return 0;
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Expressions simples
+// ═══════════════════════════════════════════════════════════════════════════
+
+antlrcpp::Any CheckVisitor::visitExprConst(ifccParser::ExprConstContext *ctx)
+{
+    std::string text = ctx->CONST()->getText();
+    
+    // Détecter si c'est un double (contient '.' ou notation scientifique)
+    if (text.find('.') != std::string::npos || 
+        text.find('e') != std::string::npos || 
+        text.find('E') != std::string::npos) {
+        exprTypes[ctx] = Type::DOUBLE;
+        return Type::DOUBLE;
+    } else {
+        exprTypes[ctx] = Type::INT;
+        return Type::INT;
+    }
+}
+
+antlrcpp::Any CheckVisitor::visitExprChar(ifccParser::ExprCharContext *ctx)
+{
+    exprTypes[ctx] = Type::CHAR;
+    return Type::CHAR;
+}
+
+antlrcpp::Any CheckVisitor::visitExprParen(ifccParser::ExprParenContext *ctx)
+{
+    Type innerType = std::any_cast<Type>(visit(ctx->expr()));
+    exprTypes[ctx] = innerType;
+    return innerType;
+}
+
+antlrcpp::Any CheckVisitor::visitExprId(ifccParser::ExprIdContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    if (!symbolTable.isDeclared(varName)) {
+        std::cerr << "error: variable '" << varName << "' used but not declared\n";
+        error = true;
+        exprTypes[ctx] = Type::VOID;  // Type par défaut en cas d'erreur
+        return Type::VOID;
+    }
+    symbolTable.markUsed(varName);
+    
+    Type varType = symbolTable.lookup(varName).type;
+    exprTypes[ctx] = varType;
+    return varType;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Opérateurs unaires
+// ═══════════════════════════════════════════════════════════════════════════
+
+antlrcpp::Any CheckVisitor::visitExprUnaryMinus(ifccParser::ExprUnaryMinusContext *ctx)
+{
+    Type exprType = std::any_cast<Type>(visit(ctx->expr()));
+    // Unary minus conserve le type : -5 → int, -3.14 → double
+    exprTypes[ctx] = exprType;
+    return exprType;
+}
+
+antlrcpp::Any CheckVisitor::visitExprNot(ifccParser::ExprNotContext *ctx)
+{
+    visit(ctx->expr());  // Valider l'expression (n'importe quel type peut être testé)
+    exprTypes[ctx] = Type::INT;  // ! retourne toujours 0 ou 1 (int)
+    return Type::INT;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Opérateurs arithmétiques
+// ═══════════════════════════════════════════════════════════════════════════
+
+antlrcpp::Any CheckVisitor::visitExprAddSub(ifccParser::ExprAddSubContext *ctx)
+{
+    Type leftType  = std::any_cast<Type>(visit(ctx->expr(0)));
+    Type rightType = std::any_cast<Type>(visit(ctx->expr(1)));
+    
+    Type resultType = type_conversion(leftType, rightType);
+    exprTypes[ctx] = resultType;
+    return resultType;
+}
+
+antlrcpp::Any CheckVisitor::visitExprMulDivMod(ifccParser::ExprMulDivModContext *ctx)
+{
+    Type leftType  = std::any_cast<Type>(visit(ctx->expr(0)));
+    Type rightType = std::any_cast<Type>(visit(ctx->expr(1)));
+    
+    // ⚠️ VALIDATION : modulo interdit sur doubles
+    if (ctx->op->getText() == "%") {
+        if (leftType == Type::DOUBLE || rightType == Type::DOUBLE) {
+            std::cerr << "error: modulo operator (%) not allowed on floating-point types\n";
+            error = true;
+            exprTypes[ctx] = Type::INT;
+            return Type::INT;
+        }
+    }
+    
+    Type resultType = type_conversion(leftType, rightType);
+    exprTypes[ctx] = resultType;
+    return resultType;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Opérateurs de comparaison (retournent toujours INT)
+// ═══════════════════════════════════════════════════════════════════════════
+
+antlrcpp::Any CheckVisitor::visitExprRelational(ifccParser::ExprRelationalContext *ctx)
+{
+    visit(ctx->expr(0));
+    visit(ctx->expr(1));
+    // Les comparaisons retournent toujours int (0 ou 1)
+    exprTypes[ctx] = Type::INT;
+    return Type::INT;
+}
+
+antlrcpp::Any CheckVisitor::visitExprEquality(ifccParser::ExprEqualityContext *ctx)
+{
+    visit(ctx->expr(0));
+    visit(ctx->expr(1));
+    exprTypes[ctx] = Type::INT;
+    return Type::INT;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Opérateurs bitwise (interdits sur doubles)
+// ═══════════════════════════════════════════════════════════════════════════
+
+antlrcpp::Any CheckVisitor::visitExprBitand(ifccParser::ExprBitandContext *ctx)
+{
+    Type leftType  = std::any_cast<Type>(visit(ctx->expr(0)));
+    Type rightType = std::any_cast<Type>(visit(ctx->expr(1)));
+    
+    // ⚠️ VALIDATION : bitwise interdit sur doubles
+    if (leftType == Type::DOUBLE || rightType == Type::DOUBLE) {
+        std::cerr << "error: bitwise AND operator (&) not allowed on floating-point types\n";
+        error = true;
+        exprTypes[ctx] = Type::INT;
+        return Type::INT;
+    }
+    
+    Type resultType = type_conversion(leftType, rightType);
+    exprTypes[ctx] = resultType;
+    return resultType;
+}
+
+antlrcpp::Any CheckVisitor::visitExprBitxor(ifccParser::ExprBitxorContext *ctx)
+{
+    Type leftType  = std::any_cast<Type>(visit(ctx->expr(0)));
+    Type rightType = std::any_cast<Type>(visit(ctx->expr(1)));
+    
+    if (leftType == Type::DOUBLE || rightType == Type::DOUBLE) {
+        std::cerr << "error: bitwise XOR operator (^) not allowed on floating-point types\n";
+        error = true;
+        exprTypes[ctx] = Type::INT;
+        return Type::INT;
+    }
+    
+    Type resultType = type_conversion(leftType, rightType);
+    exprTypes[ctx] = resultType;
+    return resultType;
+}
+
+antlrcpp::Any CheckVisitor::visitExprBitor(ifccParser::ExprBitorContext *ctx)
+{
+    Type leftType  = std::any_cast<Type>(visit(ctx->expr(0)));
+    Type rightType = std::any_cast<Type>(visit(ctx->expr(1)));
+    
+    if (leftType == Type::DOUBLE || rightType == Type::DOUBLE) {
+        std::cerr << "error: bitwise OR operator (|) not allowed on floating-point types\n";
+        error = true;
+        exprTypes[ctx] = Type::INT;
+        return Type::INT;
+    }
+    
+    Type resultType = type_conversion(leftType, rightType);
+    exprTypes[ctx] = resultType;
+    return resultType;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Opérateurs logiques (retournent toujours INT)
+// ═══════════════════════════════════════════════════════════════════════════
+
+antlrcpp::Any CheckVisitor::visitExprLogicalAnd(ifccParser::ExprLogicalAndContext *ctx)
+{
+    visit(ctx->expr(0));
+    visit(ctx->expr(1));
+    exprTypes[ctx] = Type::INT;  // && retourne 0 ou 1
+    return Type::INT;
+}
+
+antlrcpp::Any CheckVisitor::visitExprLogicalOr(ifccParser::ExprLogicalOrContext *ctx)
+{
+    visit(ctx->expr(0));
+    visit(ctx->expr(1));
+    exprTypes[ctx] = Type::INT;  // || retourne 0 ou 1
+    return Type::INT;
+}
+
+

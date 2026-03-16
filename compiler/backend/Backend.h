@@ -59,6 +59,10 @@ enum class Operation {
      * Le type t indique le type pointé (INT, CHAR).
      */
     deref_write,
+    int_to_double,
+    double_to_int,
+    char_to_double,
+    char_to_int,
 };
 
 

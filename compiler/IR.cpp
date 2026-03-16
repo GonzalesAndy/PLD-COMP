@@ -127,8 +127,14 @@ std::string CFG::add_to_symbol_table(const std::string& sourceName, Type t)
     symbolTable.declare(sourceName, t, irName);
     
     SymbolType[irName]  = t;
+    int size = sizeOf(t);
+    // Align on 8 bytes if the type requires 8 bytes (pointers, doubles)
+    if (size == 8 && nextFreeSymbolIndex % 8 != 0) {
+        nextFreeSymbolIndex += (8 - (nextFreeSymbolIndex % 8));
+    }
+    nextFreeSymbolIndex += size;
+    
     SymbolIndex[irName] = nextFreeSymbolIndex;
-    nextFreeSymbolIndex += sizeOf(t);
     return irName;
 }
 
@@ -136,8 +142,14 @@ std::string CFG::create_new_tempvar(Type t)
 {
     std::string name = "!tmp" + std::to_string(nextTempIndex++);
     SymbolType[name] = t;
+    int size = sizeOf(t);
+    // Align on 8 bytes if the type requires 8 bytes (pointers, doubles)
+    if (size == 8 && nextFreeSymbolIndex % 8 != 0) {
+        nextFreeSymbolIndex += (8 - (nextFreeSymbolIndex % 8));
+    }
+    nextFreeSymbolIndex += size;
+    
     SymbolIndex[name] = nextFreeSymbolIndex;
-    nextFreeSymbolIndex += sizeOf(t);
     return name;
 }
 
@@ -162,6 +174,11 @@ int CFG::get_var_index(const std::string& name)
 
 Type CFG::get_var_type(const std::string& name)
 {
+    if (!name.empty() && name[0] == '#') {
+        // Un literal (ex "#8") est traité comme un entier pour les types
+        return Type::INT;
+    }
+    
     // Check global variables first
     auto it = globalTypes.find(name);
     if (it != globalTypes.end()) return it->second;
@@ -172,3 +189,4 @@ std::string CFG::new_BB_name()
 {
     return funcName + "_BB_" + std::to_string(nextBBnumber++);
 }
+

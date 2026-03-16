@@ -3,16 +3,19 @@ axiom : prog EOF ;
 prog : decl* (func_def | func_decl)+ ;
 func_def : return_type ID '(' param_list? ')' '{' (stmt)* return_stmt? '}' ;
 func_decl : return_type ID '(' param_list? ')' ';' ;
+
 return_type : type | 'void' ;
 param_list : param (',' param)* ;
 param : type ID ;
 block : '{' (stmt)* '}' ;
 decl : type declarator (',' declarator)* ';' ;
 declarator : '*'? ID ('=' expr)? ;
+
 type : 'int' '*'?
      | 'char' '*'?
      | 'double' '*'?
      ;
+
 stmt : deref_assign_stmt
      | compound_assign_stmt
      | incr_decr_stmt
@@ -27,6 +30,7 @@ stmt : deref_assign_stmt
      | do_while_stmt
      | for_loop_stmt
      ;
+
 deref_assign_stmt : '*' expr '=' expr ';' ;
 while_stmt : 'while' '(' expr ')' block ;
 do_while_stmt : 'do' block 'while' '(' expr ')' ';' ;
@@ -65,7 +69,7 @@ expr : '&' ID                                    # exprAddressOf
      | <assoc=right> expr '=' expr               # exprAssign
      ;
 RETURN : 'return' ;
-CONST  : [0-9]+ ;
+CONST  : [0-9]+ '.' [0-9]+ ([eE][+-]?[0-9]+)? | [0-9]+ [eE][+-]?[0-9]+ | [0-9]+ ;
 CHAR   : '\'' (~['\\] | '\\' .) '\'' ;
 ID     : [a-zA-Z_][a-zA-Z0-9_]* ;
 COMMENT : '/*' .*? '*/' -> skip ;

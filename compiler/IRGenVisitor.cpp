@@ -34,6 +34,9 @@ static Type parseTypeFromContext(ifccParser::TypeContext* typeCtx)
     if (base.find("char") != std::string::npos) {
         return isPtr ? Type::CHAR_PTR : Type::CHAR;
     }
+    if (base.find("double") != std::string::npos) {
+        return Type::DOUBLE; // Pas encore de DOUBLE_PTR
+    }
     return Type::INT;
 }
 
@@ -109,6 +112,39 @@ antlrcpp::Any IRGenVisitor::visitDecl(ifccParser::DeclContext *ctx)
     return 0;
 }
 
+static int evaluateConstExpr(ifccParser::ExprContext* ctx) {
+    if (auto c = dynamic_cast<ifccParser::ExprConstContext*>(ctx)) {
+        return std::stoi(c->CONST()->getText());
+    } else if (auto p = dynamic_cast<ifccParser::ExprParenContext*>(ctx)) {
+        return evaluateConstExpr(p->expr());
+    } else if (auto addsub = dynamic_cast<ifccParser::ExprAddSubContext*>(ctx)) {
+        int l = evaluateConstExpr(addsub->expr(0));
+        int r = evaluateConstExpr(addsub->expr(1));
+        if (addsub->op->getText() == "+") return l + r;
+        else return l - r;
+    } else if (auto muldiv = dynamic_cast<ifccParser::ExprMulDivModContext*>(ctx)) {
+        int l = evaluateConstExpr(muldiv->expr(0));
+        int r = evaluateConstExpr(muldiv->expr(1));
+        if (muldiv->op->getText() == "*") return l * r;
+        else if (muldiv->op->getText() == "/") return l / r;
+        else return l % r;
+    } else if (auto umin = dynamic_cast<ifccParser::ExprUnaryMinusContext*>(ctx)) {
+        return -evaluateConstExpr(umin->expr());
+    } else if (auto unot = dynamic_cast<ifccParser::ExprNotContext*>(ctx)) {
+        return !evaluateConstExpr(unot->expr());
+    } else if (auto ch = dynamic_cast<ifccParser::ExprCharContext*>(ctx)) {
+        std::string txt = ch->CHAR()->getText();
+        if (txt.size() == 3) return txt[1];
+        if (txt == "'\\n'") return '\n';
+        if (txt == "'\\t'") return '\t';
+        if (txt == "'\\r'") return '\r';
+        if (txt == "'\\\\'") return '\\';
+        if (txt == "'\\''") return '\'';
+        return 0;
+    }
+    throw std::runtime_error("Expression is not a compile-time constant");
+}
+
 antlrcpp::Any IRGenVisitor::visitDeclarator(ifccParser::DeclaratorContext *ctx)
 {
     std::string name = ctx->ID()->getText();
@@ -124,7 +160,10 @@ antlrcpp::Any IRGenVisitor::visitDeclarator(ifccParser::DeclaratorContext *ctx)
         std::string irName = cfg->add_to_symbol_table(name, varType);
         if (ctx->expr()) {
             std::string src = VISIT_STR(ctx->expr());
-            cfg->current_bb->add_IRInstr(Operation::copy, varType, {irName, src});
+            Type exprType = check.getExprType(ctx->expr()); // Type de l'expression tel que vérifié par CheckVisitor
+
+            std::string converted = insertConversion(src, exprType, varType);
+            cfg->current_bb->add_IRInstr(Operation::copy, varType, {irName, converted});
         }
     } else {
         // Variable globale
@@ -132,10 +171,7 @@ antlrcpp::Any IRGenVisitor::visitDeclarator(ifccParser::DeclaratorContext *ctx)
         globalTypesMap[name] = varType;
         int val = 0;
         if (ctx->expr()) {
-            std::string src = VISIT_STR(ctx->expr());
-            if (isConstant(src)) {
-                val = getConstantValue(src);
-            }
+            val = evaluateConstExpr(ctx->expr());
         }
         globalInitialValues[name] = val;
     }
@@ -149,8 +185,12 @@ antlrcpp::Any IRGenVisitor::visitExprAssign(ifccParser::ExprAssignContext *ctx)
 
     std::string name = lhsId->ID()->getText();
     std::string irName = cfg->get_var_ir_name(name);
+    Type varType = cfg->get_var_type(irName); 
     std::string src  = VISIT_STR(ctx->expr(1));
-    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {irName, src});
+    Type exprType = check.getExprType(ctx->expr(1)); 
+
+    std::string converted = insertConversion(src, exprType, varType);
+    cfg->current_bb->add_IRInstr(Operation::copy, varType, {irName, converted});
     return irName;
 }
 
@@ -158,7 +198,12 @@ antlrcpp::Any IRGenVisitor::visitReturn_stmt(ifccParser::Return_stmtContext *ctx
 {
     if (ctx->expr()) {
         std::string src = VISIT_STR(ctx->expr());
-        cfg->current_bb->add_IRInstr(Operation::ret, Type::INT, {src});
+        Type exprType = check.getExprType(ctx->expr());
+        Type returnType = cfg->get_return_type(); 
+        
+        std::string converted = insertConversion(src, exprType, returnType);
+        cfg->current_bb->add_IRInstr(Operation::ret, returnType, {converted});
+    
     }
     // Terminate the current BB: exit_true=nullptr triggers epilogue emission
     cfg->current_bb->exit_true  = nullptr;
@@ -386,19 +431,22 @@ antlrcpp::Any IRGenVisitor::visitContinue_stmt(ifccParser::Continue_stmtContext 
 
 antlrcpp::Any IRGenVisitor::visitExprConst(ifccParser::ExprConstContext *ctx)
 {
-    /*
-    std::string dest = cfg->create_new_tempvar(Type::INT);
-    int value = std::stoi(ctx->CONST()->getText());
-
-    cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT,
-                                  {dest, "#" + ctx->CONST()->getText()});
-
-    constValues[dest] = value;
-
-    return antlrcpp::Any(dest); */
-
-    //on retourne directement la cste sans créer de variable temporaire, pour propagation de constantes
-    return antlrcpp::Any(makeConstant(std::stoi(ctx->CONST()->getText())));
+    Type exprType = check.getExprType(ctx);
+    std::string dest = cfg->create_new_tempvar(exprType);
+    
+    std::string text = ctx->CONST()->getText();
+    
+    if (exprType == Type::DOUBLE) {
+        cfg->current_bb->add_IRInstr(Operation::ldconst, Type::DOUBLE,
+                                     {dest, "#" + text});
+    } else {
+        int value = std::stoi(text);
+        cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT,
+                                     {dest, "#" + std::to_string(value)});
+        constValues[dest] = value;
+    }
+    
+    return antlrcpp::Any(dest);
 
 }
 
@@ -478,16 +526,18 @@ antlrcpp::Any IRGenVisitor::visitExprCall(ifccParser::ExprCallContext *ctx)
 antlrcpp::Any IRGenVisitor::visitExprUnaryMinus(ifccParser::ExprUnaryMinusContext *ctx)
 {
     std::string src  = VISIT_STR(ctx->expr());
+    Type exprType = check.getExprType(ctx);  
 
-    //Ajout Propagation de constantes
-    if(isConstant(src)) {
+
+    // Propagation de constantes (seulement pour INT)
+    if(exprType == Type::INT && isConstant(src)) {
         int value = getConstantValue(src);
         int result = -value;
         return antlrcpp::Any(makeConstant(result));
     }
 
-    std::string dest = cfg->create_new_tempvar(Type::INT);
-    cfg->current_bb->add_IRInstr(Operation::neg, Type::INT, {dest, src});
+    std::string dest = cfg->create_new_tempvar(exprType);
+    cfg->current_bb->add_IRInstr(Operation::neg, exprType, {dest, src});
     return antlrcpp::Any(dest);
 }
 
@@ -521,18 +571,27 @@ antlrcpp::Any IRGenVisitor::visitExprAddSub(ifccParser::ExprAddSubContext *ctx)
 {
     auto [l, r] = evalBinary(ctx->expr(0), ctx->expr(1));
 
-    //Ajout Propagation de constantes
-    if(isConstant(l) && isConstant(r)) {
-        int leftVal = getConstantValue(l);
-        int rightVal = getConstantValue(r);
+    // Récupérer les types depuis CheckVisitor
+    Type leftType  = check.getExprType(ctx->expr(0));
+    Type rightType = check.getExprType(ctx->expr(1));
+    Type resultType = check.getExprType(ctx);
+    
+    // Insérer conversions si nécessaire
+    std::string leftConverted  = insertConversion(l, leftType, resultType);
+    std::string rightConverted = insertConversion(r, rightType, resultType);
+
+    // Propagation de constantes (si toujours INT)
+    if (resultType == Type::INT && isConstant(leftConverted) && isConstant(rightConverted)) {
+        int leftVal = getConstantValue(leftConverted);
+        int rightVal = getConstantValue(rightConverted);
         int result = (ctx->op->getText() == "+") ? (leftVal + rightVal) : (leftVal - rightVal);
         return antlrcpp::Any(makeConstant(result));
     }
 
-    std::string dest = cfg->create_new_tempvar(Type::INT);
+    std::string dest = cfg->create_new_tempvar(resultType);
     cfg->current_bb->add_IRInstr(
         ctx->op->getText() == "+" ? Operation::add : Operation::sub,
-        Type::INT, {dest, l, r});
+        resultType, {dest, leftConverted, rightConverted});
     return antlrcpp::Any(dest);
 }
 
@@ -540,10 +599,19 @@ antlrcpp::Any IRGenVisitor::visitExprMulDivMod(ifccParser::ExprMulDivModContext 
 {
     auto [l, r] = evalBinary(ctx->expr(0), ctx->expr(1));
 
+    // Récupérer les types depuis CheckVisitor
+    Type leftType  = check.getExprType(ctx->expr(0));
+    Type rightType = check.getExprType(ctx->expr(1));
+    Type resultType = check.getExprType(ctx);
+    
+    // Insérer conversions si nécessaire
+    std::string leftConverted  = insertConversion(l, leftType, resultType);
+    std::string rightConverted = insertConversion(r, rightType, resultType);
+
     //Ajout Propagation de constantes
-    if(isConstant(l) && isConstant(r)) {
-        int leftVal = getConstantValue(l);
-        int rightVal = getConstantValue(r);
+    if(resultType == Type::INT && isConstant(leftConverted) && isConstant(rightConverted)) {
+        int leftVal = getConstantValue(leftConverted);
+        int rightVal = getConstantValue(rightConverted);
         int result;
         if(ctx->op->getText() == "*") {
             result = leftVal * rightVal;
@@ -561,12 +629,12 @@ antlrcpp::Any IRGenVisitor::visitExprMulDivMod(ifccParser::ExprMulDivModContext 
         return antlrcpp::Any(makeConstant(result));
     }
 
-    std::string dest = cfg->create_new_tempvar(Type::INT);
+    std::string dest = cfg->create_new_tempvar(resultType);
     std::string op   = ctx->op->getText();
     Operation irop = (op == "*") ? Operation::mul
                    : (op == "/") ? Operation::div
                                  : Operation::mod;
-    cfg->current_bb->add_IRInstr(irop, Type::INT, {dest, l, r});
+    cfg->current_bb->add_IRInstr(irop, resultType, {dest, leftConverted, rightConverted});
     return antlrcpp::Any(dest);
 }
 
@@ -575,10 +643,21 @@ antlrcpp::Any IRGenVisitor::visitExprRelational(ifccParser::ExprRelationalContex
     auto [l, r] = evalBinary(ctx->expr(0), ctx->expr(1));
     std::string opText = ctx->op->getText();
 
+    // Récupérer les types depuis CheckVisitor
+    Type leftType  = check.getExprType(ctx->expr(0));
+    Type rightType = check.getExprType(ctx->expr(1));
+    Type resultType = check.getExprType(ctx);
+
+    Type compareType = type_conversion(leftType, rightType); // Type à utiliser pour la comparaison
+    
+    // Insérer conversions si nécessaire
+    std::string leftConverted  = insertConversion(l, leftType, compareType);
+    std::string rightConverted = insertConversion(r, rightType, compareType);
+
     //Ajout Propagation de constantes
-    if(isConstant(l) && isConstant(r)) {
-        int leftVal = getConstantValue(l);
-        int rightVal = getConstantValue(r);
+    if(resultType == Type::INT && isConstant(leftConverted) && isConstant(rightConverted)) {
+        int leftVal = getConstantValue(leftConverted);
+        int rightVal = getConstantValue(rightConverted);
         int result;
         if(opText == "<") {
             result = (leftVal < rightVal) ? 1 : 0;
@@ -599,7 +678,7 @@ antlrcpp::Any IRGenVisitor::visitExprRelational(ifccParser::ExprRelationalContex
     else                     op = Operation::cmp_ge;
 
     std::string dest = cfg->create_new_tempvar(Type::INT);
-    cfg->current_bb->add_IRInstr(op, Type::INT, {dest, l, r});
+    cfg->current_bb->add_IRInstr(op, compareType, {dest, leftConverted, rightConverted});
     return antlrcpp::Any(dest);
 }
 
@@ -607,10 +686,21 @@ antlrcpp::Any IRGenVisitor::visitExprEquality(ifccParser::ExprEqualityContext *c
 {
     auto [l, r] = evalBinary(ctx->expr(0), ctx->expr(1));
 
+    // Récupérer les types depuis CheckVisitor
+    Type leftType  = check.getExprType(ctx->expr(0));
+    Type rightType = check.getExprType(ctx->expr(1));
+    Type resultType = check.getExprType(ctx);
+
+    Type compareType = type_conversion(leftType, rightType); // Type à utiliser pour la comparaison
+    
+    // Insérer conversions si nécessaire
+    std::string leftConverted  = insertConversion(l, leftType, compareType);
+    std::string rightConverted = insertConversion(r, rightType, compareType);
+
     //Ajout Propagation de constantes
-    if(isConstant(l) && isConstant(r)) {
-        int leftVal = getConstantValue(l);
-        int rightVal = getConstantValue(r);
+    if(resultType == Type::INT && isConstant(leftConverted) && isConstant(rightConverted)) {
+        int leftVal = getConstantValue(leftConverted);
+        int rightVal = getConstantValue(rightConverted);
         int result;
         if(ctx->op->getText() == "==") {
             result = (leftVal == rightVal) ? 1 : 0;
@@ -623,7 +713,7 @@ antlrcpp::Any IRGenVisitor::visitExprEquality(ifccParser::ExprEqualityContext *c
     std::string dest = cfg->create_new_tempvar(Type::INT);
     cfg->current_bb->add_IRInstr(
         ctx->op->getText() == "==" ? Operation::cmp_eq : Operation::cmp_ne,
-        Type::INT, {dest, l, r});
+        compareType, {dest, leftConverted, rightConverted});
     return antlrcpp::Any(dest);
 }
 
@@ -631,16 +721,25 @@ antlrcpp::Any IRGenVisitor::visitExprBitand(ifccParser::ExprBitandContext *ctx)
 {
     auto [l, r] = evalBinary(ctx->expr(0), ctx->expr(1));
 
+    // Récupérer les types depuis CheckVisitor
+    Type leftType  = check.getExprType(ctx->expr(0));
+    Type rightType = check.getExprType(ctx->expr(1));
+    Type resultType = check.getExprType(ctx);
+    
+    // Insérer conversions si nécessaire
+    std::string leftConverted  = insertConversion(l, leftType, resultType);
+    std::string rightConverted = insertConversion(r, rightType, resultType);
+
     //Ajout Propagation de constantes
-    if(isConstant(l) && isConstant(r)) {
-        int leftVal = getConstantValue(l);
-        int rightVal = getConstantValue(r);
+    if(resultType == Type::INT && isConstant(leftConverted) && isConstant(rightConverted)) {
+        int leftVal = getConstantValue(leftConverted);
+        int rightVal = getConstantValue(rightConverted);
         int result = leftVal & rightVal;
         return antlrcpp::Any(makeConstant(result));
     }
 
-    std::string dest = cfg->create_new_tempvar(Type::INT);
-    cfg->current_bb->add_IRInstr(Operation::band, Type::INT, {dest, l, r});
+    std::string dest = cfg->create_new_tempvar(resultType);
+    cfg->current_bb->add_IRInstr(Operation::band, resultType, {dest, leftConverted, rightConverted});
     return antlrcpp::Any(dest);
 }
 
@@ -648,16 +747,25 @@ antlrcpp::Any IRGenVisitor::visitExprBitxor(ifccParser::ExprBitxorContext *ctx)
 {
     auto [l, r] = evalBinary(ctx->expr(0), ctx->expr(1));
 
+    // Récupérer les types depuis CheckVisitor
+    Type leftType  = check.getExprType(ctx->expr(0));
+    Type rightType = check.getExprType(ctx->expr(1));
+    Type resultType = check.getExprType(ctx);
+    
+    // Insérer conversions si nécessaire
+    std::string leftConverted  = insertConversion(l, leftType, resultType);
+    std::string rightConverted = insertConversion(r, rightType, resultType);
+
     //Ajout Propagation de constantes
-    if(isConstant(l) && isConstant(r)) {
-        int leftVal = getConstantValue(l);
-        int rightVal = getConstantValue(r);
+    if(resultType == Type::INT && isConstant(leftConverted) && isConstant(rightConverted)) {
+        int leftVal = getConstantValue(leftConverted);
+        int rightVal = getConstantValue(rightConverted);
         int result = leftVal ^ rightVal;
         return antlrcpp::Any(makeConstant(result));
     }
 
-    std::string dest = cfg->create_new_tempvar(Type::INT);
-    cfg->current_bb->add_IRInstr(Operation::bxor, Type::INT, {dest, l, r});
+    std::string dest = cfg->create_new_tempvar(resultType);
+    cfg->current_bb->add_IRInstr(Operation::bxor, resultType, {dest, leftConverted, rightConverted});
     return antlrcpp::Any(dest);
 }
 
@@ -665,16 +773,25 @@ antlrcpp::Any IRGenVisitor::visitExprBitor(ifccParser::ExprBitorContext *ctx)
 {
     auto [l, r] = evalBinary(ctx->expr(0), ctx->expr(1));
 
+     // Récupérer les types depuis CheckVisitor
+    Type leftType  = check.getExprType(ctx->expr(0));
+    Type rightType = check.getExprType(ctx->expr(1));
+    Type resultType = check.getExprType(ctx);
+    
+    // Insérer conversions si nécessaire
+    std::string leftConverted  = insertConversion(l, leftType, resultType);
+    std::string rightConverted = insertConversion(r, rightType, resultType);
+
     //Ajout Propagation de constantes
-    if(isConstant(l) && isConstant(r)) {
-        int leftVal = getConstantValue(l);
-        int rightVal = getConstantValue(r);
+    if(resultType == Type::INT && isConstant(leftConverted) && isConstant(rightConverted)) {
+        int leftVal = getConstantValue(leftConverted);
+        int rightVal = getConstantValue(rightConverted);
         int result = leftVal | rightVal;
         return antlrcpp::Any(makeConstant(result));
     }
 
-    std::string dest = cfg->create_new_tempvar(Type::INT);
-    cfg->current_bb->add_IRInstr(Operation::bor, Type::INT, {dest, l, r});
+    std::string dest = cfg->create_new_tempvar(resultType);
+    cfg->current_bb->add_IRInstr(Operation::bor, resultType, {dest, leftConverted, rightConverted});
     return antlrcpp::Any(dest);
 }
 
@@ -966,3 +1083,37 @@ antlrcpp::Any IRGenVisitor::visitDeref_assign_stmt(ifccParser::Deref_assign_stmt
 
     return 0;
 }
+//----------------------------------------------------------------------------------
+//  Conversion de types 
+//----------------------------------------------------------------------------------
+
+std::string IRGenVisitor::insertConversion(const std::string& var, Type from, Type to) {
+    if (from == to) {
+        return var; // Pas de conversion nécessaire
+    }
+
+    std::string dest = cfg->create_new_tempvar(to);
+    Operation convOp;
+
+    if (from == Type::INT && to == Type::DOUBLE) {
+        convOp = Operation::int_to_double;
+    } else if (from == Type::DOUBLE && to == Type::INT) {
+        convOp = Operation::double_to_int;
+    } else if (from == Type::CHAR && to == Type::DOUBLE) {
+        convOp = Operation::char_to_double;
+    } else if (from == Type::CHAR && to == Type::INT) {
+        convOp = Operation::char_to_int;
+    } else if (from == Type::DOUBLE && to == Type::CHAR) {
+        convOp = Operation::double_to_int; // Converti le double en flottant 32 bits, couvrant aussi le cas du char
+    } else if (from == Type::INT && to == Type::CHAR) {
+        convOp = Operation::copy; // La copie d'un int dans un emplacement char agit comme une troncature silencieuse
+    } else if (isPointer(from) || isPointer(to)) {
+        convOp = Operation::copy; // Assignment to pointer from int (like 0) or between pointers
+    } else {
+        throw std::runtime_error("Conversion de type non supportée de " + std::to_string((int)from) + " à " + std::to_string((int)to));
+    }
+
+    cfg->current_bb->add_IRInstr(convOp, to, {dest, var});
+    return dest;
+}
+

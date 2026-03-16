@@ -1,12 +1,13 @@
 #include "X86_64Backend.h"
 #include "../../IR.h"   // for CFG::IR_reg_to_asm
 #include <unordered_map>
+#include <cstring>
 
 
 // Helpers
 std::string X86_64Backend::var_to_addr(int index, int size) const
 {
-    return "-" + std::to_string(index + size) + "(%rbp)";
+    return "-" + std::to_string(index) + "(%rbp)";
 }
 
 std::string X86_64Backend::loc(const std::string& param, CFG* cfg) const
@@ -40,31 +41,59 @@ std::string X86_64Backend::get_register(const std::string& base_name, Type t) co
 
 void X86_64Backend::emit_instr(Operation op, Type t,
                                const std::vector<std::string>& params,
-                               CFG* cfg, std::ostream& o) {
+                               CFG* cfg, std::ostream& o)
+{
     auto L = [&](int i) { return loc(params[i], cfg); };
 
     switch (op) {
 
         case Operation::ldconst:
-            o << "    movl $" << params[1].substr(1) << ", " << L(0) << "\n";
+            if (t == Type::DOUBLE) {
+                double dval = std::stod(params[1].substr(1));
+                uint64_t ival;
+                std::memcpy(&ival, &dval, sizeof(ival)); // Copie bit-à-bit du double dans un int
+                o << "    movabsq $" << ival << ", %rax\n"; 
+                o << "    movq %rax, %xmm0\n";
+                o << "    movsd %xmm0, " << L(0) << "\n";
+            } else {
+                o << "    movl $" << params[1].substr(1) << ", " << L(0) << "\n";
+            }
             break;
 
         case Operation::copy: {
-    		Type dest_type = cfg->get_var_type(params[0]);
-    		if (isPointer(dest_type)) {
-        		o << "    movq " << L(1) << ", %rax\n";
-        		o << "    movq %rax, " << cfg->IR_reg_to_asm(params[0]) << "\n";
-    		} else {
-        		o << "    movl " << L(1) << ", %eax\n";
-        		o << "    movl %eax, " << cfg->IR_reg_to_asm(params[0]) << "\n";
-    		}
-    		break;
-		}
+            Type dest_type = cfg->get_var_type(params[0]);
+            Type src_type = cfg->get_var_type(params[1]);
+            if (t == Type::DOUBLE) {
+                o << "    movsd " << L(1) << ", %xmm0\n";
+                o << "    movsd %xmm0, "  << L(0) << "\n";
+            } else if (isPointer(dest_type)) {
+                if (src_type == Type::INT) {
+                    o << "    movslq " << L(1) << ", %rax\n";
+                } else {
+                    o << "    movq " << L(1) << ", %rax\n";
+                }
+                o << "    movq %rax, " << cfg->IR_reg_to_asm(params[0]) << "\n";
+            } else {
+                o << "    movl " << L(1) << ", %eax\n";
+                o << "    movl %eax, " << cfg->IR_reg_to_asm(params[0]) << "\n";
+            }
+            break;
+        }
 
         case Operation::neg:
-            o << "    movl " << L(1) << ", %eax\n";
-            o << "    negl %eax\n";
-            o << "    movl %eax, "  << L(0) << "\n";
+            if (t == Type::DOUBLE) {
+                o << "    movsd " << L(1) << ", %xmm0\n";
+                // Masque pour inverser le bit de signe (0x8000000000000000)
+                o << "    movabsq $9223372036854775808, %rax\n";
+                o << "    movq %rax, %xmm1\n";
+                // XOR bit à bit flottant pour inversion
+                o << "    xorpd %xmm1, %xmm0\n";
+                o << "    movsd %xmm0, " << L(0) << "\n";
+            } else {
+                o << "    movl " << L(1) << ", %eax\n";
+                o << "    negl %eax\n";
+                o << "    movl %eax, "  << L(0) << "\n";
+            }
             break;
 
         case Operation::not_:
@@ -76,32 +105,60 @@ void X86_64Backend::emit_instr(Operation op, Type t,
             break;
 
         case Operation::add:
-            o << "    movl " << L(1) << ", %eax\n";
-            o << "    movl " << L(2) << ", %ecx\n";
-            o << "    addl %ecx, %eax\n";
-            o << "    movl %eax, "  << L(0) << "\n";
+            if (t == Type::DOUBLE) {
+                o << "    movsd " << L(1) << ", %xmm0\n";
+                o << "    movsd " << L(2) << ", %xmm1\n";
+                o << "    addsd %xmm1, %xmm0\n";
+                o << "    movsd %xmm0, " << L(0) << "\n";
+            } else {
+                o << "    movl " << L(1) << ", %eax\n";
+                o << "    movl " << L(2) << ", %ecx\n";
+                o << "    addl %ecx, %eax\n";
+                o << "    movl %eax, " << L(0) << "\n";
+            }
             break;
 
         case Operation::sub:
-            o << "    movl " << L(1) << ", %eax\n";
-            o << "    movl " << L(2) << ", %ecx\n";
-            o << "    subl %ecx, %eax\n";
-            o << "    movl %eax, "  << L(0) << "\n";
+            if (t == Type::DOUBLE) {
+                o << "    movsd " << L(1) << ", %xmm0\n";
+                o << "    movsd " << L(2) << ", %xmm1\n";
+                o << "    subsd %xmm1, %xmm0\n";
+                o << "    movsd %xmm0, " << L(0) << "\n";
+            } else {
+                o << "    movl " << L(1) << ", %eax\n";
+                o << "    movl " << L(2) << ", %ecx\n";
+                o << "    subl %ecx, %eax\n";
+                o << "    movl %eax, "  << L(0) << "\n";
+            }
             break;
 
         case Operation::mul:
-            o << "    movl " << L(1) << ", %eax\n";
-            o << "    movl " << L(2) << ", %ecx\n";
-            o << "    imull %ecx, %eax\n";
-            o << "    movl %eax, "  << L(0) << "\n";
+            if (t == Type::DOUBLE) {
+                o << "    movsd " << L(1) << ", %xmm0\n";
+                o << "    movsd " << L(2) << ", %xmm1\n";
+                o << "    mulsd %xmm1, %xmm0\n";
+                o << "    movsd %xmm0, " << L(0) << "\n";
+            } else {    
+                o << "    movl " << L(1) << ", %eax\n";
+                o << "    movl " << L(2) << ", %ecx\n";
+                o << "    imull %ecx, %eax\n";
+                o << "    movl %eax, "  << L(0) << "\n";
+            }
             break;
 
         case Operation::div:
-            o << "    movl " << L(1) << ", %eax\n";
-            o << "    movl " << L(2) << ", %ecx\n";
-            o << "    cltd\n";
-            o << "    idivl %ecx\n";         // quotient %eax
-            o << "    movl %eax, "  << L(0) << "\n";
+            if(t == Type::DOUBLE) {
+                o << "    movsd " << L(1) << ", %xmm0\n";
+                o << "    movsd " << L(2) << ", %xmm1\n";
+                o << "    divsd %xmm1, %xmm0\n";
+                o << "    movsd %xmm0, " << L(0) << "\n";
+            } else {
+                o << "    movl " << L(1) << ", %eax\n";
+                o << "    movl " << L(2) << ", %ecx\n";
+                o << "    cltd\n";
+                o << "    idivl %ecx\n";         // quotient %eax
+                o << "    movl %eax, "  << L(0) << "\n";
+            }
             break;
 
         case Operation::mod:
@@ -134,55 +191,94 @@ void X86_64Backend::emit_instr(Operation op, Type t,
             break;
 
         case Operation::cmp_eq:
-            o << "    movl " << L(1) << ", %eax\n";
-            o << "    movl " << L(2) << ", %ecx\n";
-            o << "    cmpl %ecx, %eax\n";
-            o << "    sete %al\n";
+            if(t == Type::DOUBLE){
+                o << "    movsd " << L(1) << ", %xmm0\n";
+                o << "    ucomisd " << L(2) << ", %xmm0\n";
+                o << "    sete %al\n"; 
+                o << "    setnp %dl\n"; 
+                o << "    andb %dl, %al\n";
+            } else {
+                o << "    movl " << L(1) << ", %eax\n";
+                o << "    movl " << L(2) << ", %ecx\n";
+                o << "    cmpl %ecx, %eax\n";
+                o << "    sete %al\n";
+            }
             o << "    movzbl %al, %eax\n";
             o << "    movl %eax, "  << L(0) << "\n";
             break;
 
         case Operation::cmp_ne:
-            o << "    movl " << L(1) << ", %eax\n";
-            o << "    movl " << L(2) << ", %ecx\n";
-            o << "    cmpl %ecx, %eax\n";
-            o << "    setne %al\n";
+             if (t == Type::DOUBLE) {
+                o << "    movsd " << L(1) << ", %xmm0\n";
+                o << "    ucomisd " << L(2) << ", %xmm0\n";
+                o << "    setne %al\n"; 
+            } else {
+                o << "    movl " << L(1) << ", %eax\n";
+                o << "    movl " << L(2) << ", %ecx\n";
+                o << "    cmpl %ecx, %eax\n";
+                o << "    setne %al\n";
+            }
             o << "    movzbl %al, %eax\n";
             o << "    movl %eax, "  << L(0) << "\n";
             break;
 
         case Operation::cmp_lt:
-            o << "    movl " << L(1) << ", %eax\n";
-            o << "    movl " << L(2) << ", %ecx\n";
-            o << "    cmpl %ecx, %eax\n";
-            o << "    setl %al\n";
+            if (t == Type::DOUBLE) {
+                o << "    movsd " << L(1) << ", %xmm0\n";
+                o << "    ucomisd " << L(2) << ", %xmm0\n";
+                o << "    setb %al\n"; 
+            } else {
+                o << "    movl " << L(1) << ", %eax\n";
+                o << "    movl " << L(2) << ", %ecx\n";
+                o << "    cmpl %ecx, %eax\n";
+                o << "    setl %al\n";
+            }
+            
             o << "    movzbl %al, %eax\n";
             o << "    movl %eax, "  << L(0) << "\n";
             break;
 
         case Operation::cmp_le:
-            o << "    movl " << L(1) << ", %eax\n";
-            o << "    movl " << L(2) << ", %ecx\n";
-            o << "    cmpl %ecx, %eax\n";
-            o << "    setle %al\n";
+            if (t == Type::DOUBLE) {
+                o << "    movsd " << L(1) << ", %xmm0\n";
+                o << "    ucomisd " << L(2) << ", %xmm0\n";
+                o << "    setbe %al\n"; 
+            } else {
+                o << "    movl " << L(1) << ", %eax\n";
+                o << "    movl " << L(2) << ", %ecx\n";
+                o << "    cmpl %ecx, %eax\n";
+                o << "    setle %al\n";
+            }
             o << "    movzbl %al, %eax\n";
             o << "    movl %eax, "  << L(0) << "\n";
             break;
 
         case Operation::cmp_gt:
-            o << "    movl " << L(1) << ", %eax\n";
-            o << "    movl " << L(2) << ", %ecx\n";
-            o << "    cmpl %ecx, %eax\n";
-            o << "    setg %al\n";
+            if (t == Type::DOUBLE) {
+                o << "    movsd " << L(1) << ", %xmm0\n";
+                o << "    ucomisd " << L(2) << ", %xmm0\n";
+                o << "    seta %al\n"; 
+            } else {
+                o << "    movl " << L(1) << ", %eax\n";
+                o << "    movl " << L(2) << ", %ecx\n";
+                o << "    cmpl %ecx, %eax\n";
+                o << "    setg %al\n";
+            }
             o << "    movzbl %al, %eax\n";
             o << "    movl %eax, "  << L(0) << "\n";
             break;
 
         case Operation::cmp_ge:
-            o << "    movl " << L(1) << ", %eax\n";
-            o << "    movl " << L(2) << ", %ecx\n";
-            o << "    cmpl %ecx, %eax\n";
-            o << "    setge %al\n";
+            if (t == Type::DOUBLE) {
+                o << "    movsd " << L(1) << ", %xmm0\n";
+                o << "    ucomisd " << L(2) << ", %xmm0\n";
+                o << "    setae %al\n"; 
+            } else {
+                o << "    movl " << L(1) << ", %eax\n";
+                o << "    movl " << L(2) << ", %ecx\n";
+                o << "    cmpl %ecx, %eax\n";
+                o << "    setge %al\n";
+            }
             o << "    movzbl %al, %eax\n";
             o << "    movl %eax, "  << L(0) << "\n";
             break;
@@ -224,97 +320,142 @@ void X86_64Backend::emit_instr(Operation op, Type t,
             break;
         }
 
-
-
-
         case Operation::ret:
-    		o << "    movl " << L(0) << ", %eax\n";
-    		break;
+            if (t == Type::DOUBLE) {
+                o << "    movsd " << L(0) << ", %xmm0\n";
+            } else if (isPointer(t)) {
+                o << "    movq " << L(0) << ", %rax\n";
+            } else {
+                o << "    movl " << L(0) << ", %eax\n";
+            }
+            break;
 
         case Operation::call: {
             static const char* arg_regs[] = {
                 "edi", "esi", "edx", "ecx", "r8d", "r9d"
             };
+            static const char* flt_regs[] = {
+                "%xmm0", "%xmm1", "%xmm2", "%xmm3", "%xmm4", "%xmm5", "%xmm6", "%xmm7"
+            };
             const std::string& callee = params[0];
             const std::string& dest   = params[1];
 
-            // Charger les arguments dans les registres ABI
+            int ni = 0, nf = 0;
+
             for (int i = 2; i < (int)params.size(); ++i) {
                 bool isConst = !params[i].empty() && params[i][0] == '#';
-                if (isConst) {
-                    // Constante → toujours movl vers registre 32 bits
-                    o << "    movl " << loc(params[i], cfg) << ", %" << arg_regs[i - 2] << "\n";
+                Type arg_type = isConst ? Type::INT : cfg->get_var_type(params[i]);
+                if (arg_type == Type::DOUBLE) {
+                    o << "    movsd " << loc(params[i], cfg) << ", " << flt_regs[nf++] << "\n";
+                } else if (isConst) {
+                    o << "    movl " << loc(params[i], cfg) << ", %" << arg_regs[ni++] << "\n";
                 } else {
-                    // Variable → adapter selon le type (int=32 bits, ptr=64 bits)
-                    Type arg_type = cfg->get_var_type(params[i]);
                     std::string suffix = size_suffix(arg_type);
-                    std::string reg = get_register(arg_regs[i - 2], arg_type);
+                    std::string reg = get_register(arg_regs[ni++], arg_type);
                     o << "    mov" << suffix << " " << loc(params[i], cfg) << ", " << reg << "\n";
                 }
             }
 
-    o << "    call " << callee << "\n";
+            o << "    movl $" << nf << ", %eax\n"; 
+            o << "    call " << callee << "\n";
 
-    // Récupérer le résultat depuis %eax/%rax si non void
-    if (!dest.empty()) {
-        Type dest_type = cfg->get_var_type(dest);
-        std::string suffix = size_suffix(dest_type);
-        std::string reg = get_register("eax", dest_type);
-        o << "    mov" << suffix << " " << reg << ", " << cfg->IR_reg_to_asm(dest) << "\n";
-    }
-    break;
-}
+            if (!dest.empty()) {
+                Type dest_type = cfg->get_var_type(dest);
+                if (dest_type == Type::DOUBLE) {
+                    o << "    movsd %xmm0, " << cfg->IR_reg_to_asm(dest) << "\n";
+                } else {
+                    std::string suffix = size_suffix(dest_type);
+                    std::string reg = get_register("eax", dest_type);
+                    o << "    mov" << suffix << " " << reg << ", " << cfg->IR_reg_to_asm(dest) << "\n";
+                }
+            }
+            break;
+        }
 
         case Operation::param: {
-            // Copie le i-ème registre ABI dans le slot pile dest.
-            static const char* abi_regs[] = {
+            static const char* arg_regs[] = {
                 "edi", "esi", "edx", "ecx", "r8d", "r9d"
             };
+            static const char* flt_regs[] = {
+                "%xmm0", "%xmm1", "%xmm2", "%xmm3", "%xmm4", "%xmm5", "%xmm6", "%xmm7"
+            };
+
             int i = std::stoi(params[1].substr(1));   // "#i" → i
-            Type param_type = cfg->get_var_type(params[0]);
-            std::string suffix = size_suffix(param_type);
-            std::string reg = get_register(abi_regs[i], param_type);
-            o << "    mov" << suffix << " " << reg << ", " << L(0) << "\n";
+            if (t == Type::DOUBLE) {
+                o << "    movsd " << flt_regs[i] << ", " << L(0) << "\n";
+            } else {
+                std::string reg = get_register(arg_regs[i], t);
+                std::string suffix = size_suffix(t);
+                o << "    mov" << suffix << " " << reg << ", " << L(0) << "\n";
+            }
             break;
         }
 
         case Operation::addr_of:
-            o << "    leaq " << cfg->IR_reg_to_asm(params[1]) << ", %rax\n";
-            o << "    movq %rax, " << cfg->IR_reg_to_asm(params[0]) << "\n";
+            o << "    leaq " << L(1) << ", %rax\n";
+            o << "    movq %rax, " << L(0) << "\n";
             break;
 
         case Operation::deref_read:
-            o << "    movq " << cfg->IR_reg_to_asm(params[1]) << ", %rax\n";  // charge le pointeur (64 bits)
-            if (cfg->get_var_type(params[1]) == Type::CHAR_PTR) {
-                o << "    movsbl (%rax), %eax\n";                              // déréférence char → int
+            o << "    movq " << L(1) << ", %rax\n";
+            if (t == Type::CHAR) {
+                o << "    movzbl (%rax), %ecx\n";
+                o << "    movl %ecx, " << L(0) << "\n";
+            } else if (t == Type::INT) {
+                o << "    movl (%rax), %ecx\n";
+                o << "    movl %ecx, " << L(0) << "\n";
+            } else if (t == Type::DOUBLE) {
+                o << "    movsd (%rax), %xmm0\n";
+                o << "    movsd %xmm0, " << L(0) << "\n";
             } else {
-                o << "    movl (%rax), %eax\n";                                // déréférence int
+                o << "    movq (%rax), %rcx\n";
+                o << "    movq %rcx, " << L(0) << "\n";
             }
-            o << "    movl %eax, " << cfg->IR_reg_to_asm(params[0]) << "\n";
             break;
 
         case Operation::deref_write:
-            o << "    movq " << cfg->IR_reg_to_asm(params[0]) << ", %rax\n";  // charge le pointeur (64 bits)
-            if (cfg->get_var_type(params[1]) == Type::CHAR) {
-                o << "    movl " << cfg->IR_reg_to_asm(params[1]) << ", %ecx\n";  // charge la valeur (char dans cx/cl)
-                o << "    movb %cl, (%rax)\n";                                     // écrit 1 octet via le pointeur
-            } else if (isPointer(cfg->get_var_type(params[1]))) {
-                o << "    movq " << cfg->IR_reg_to_asm(params[1]) << ", %rcx\n";  // charge la valeur (ptr 64 bits)
-                o << "    movq %rcx, (%rax)\n";                                    // écrit 8 octets via le pointeur
+            o << "    movq " << L(0) << ", %rax\n";
+            if (t == Type::CHAR) {
+                o << "    movzbl " << L(1) << ", %ecx\n";
+                o << "    movb %cl, (%rax)\n";
+            } else if (t == Type::INT) {
+                o << "    movl " << L(1) << ", %ecx\n";
+                o << "    movl %ecx, (%rax)\n";
+            } else if (t == Type::DOUBLE) {
+                o << "    movsd " << L(1) << ", %xmm0\n";
+                o << "    movsd %xmm0, (%rax)\n";
             } else {
-                o << "    movl " << cfg->IR_reg_to_asm(params[1]) << ", %ecx\n";  // charge la valeur (int 32 bits)
-                o << "    movl %ecx, (%rax)\n";                                    // écrit 4 octets via le pointeur
+                o << "    movq " << L(1) << ", %rcx\n";
+                o << "    movq %rcx, (%rax)\n";
             }
             break;
-    }
+
+        case Operation::int_to_double:
+            o << "    movl " << L(1) << ", %eax\n";
+            o << "    cvtsi2sd %eax, %xmm0\n";
+            o << "    movsd %xmm0, " << L(0) << "\n";
+            break;
+
+        case Operation::double_to_int:
+            o << "    movsd " << L(1) << ", %xmm0\n";
+            o << "    cvttsd2si %xmm0, %eax\n";
+            o << "    movl %eax, " << L(0) << "\n";
+            break;
+
+        case Operation::char_to_double:
+            o << "    movsbl " << L(1) << ", %eax\n";
+            o << "    cvtsi2sd %eax, %xmm0\n";
+            o << "    movsd %xmm0, " << L(0) << "\n";
+            break;
+
+        case Operation::char_to_int:
+            o << "    movsbl " << L(1) << ", %eax\n";
+            o << "    movl %eax, " << L(0) << "\n";
+            break;
+    }   
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  Control flow
-// ─────────────────────────────────────────────────────────────────────────────
-
-void X86_64Backend::emit_unconditional_jump(const std::string& label,
-                                            std::ostream& o)
+void X86_64Backend::emit_unconditional_jump(const std::string& label, std::ostream& o)
 {
     o << "    jmp " << label << "\n";
 }
@@ -324,15 +465,10 @@ void X86_64Backend::emit_conditional_branch(const std::string& test_addr,
                                             const std::string& false_label,
                                             std::ostream& o)
 {
-    // Jump to false branch when condition is zero; fall through to true branch.
     o << "    cmpl $0, " << test_addr  << "\n";
     o << "    je  "      << false_label << "\n";
     o << "    jmp "      << true_label  << "\n";
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-//  Prologue / epilogue
-// ─────────────────────────────────────────────────────────────────────────────
 
 void X86_64Backend::emit_prologue(const std::string& funcName,
                                   int frameSize,
@@ -361,18 +497,20 @@ void X86_64Backend::emit_epilogue(std::ostream& o)
 
 void X86_64Backend::emit_global_decl(const std::string& name, Type t, int value, std::ostream& o)
 {
-    if (value == 0) {
-        o << "    .comm " << name << ", 4, 4\n";
-    } else {
-        o << "    .data\n";
-#ifdef __APPLE__
-        o << "    .globl _" << name << "\n";
-        o << "_" << name << ":\n";
-#else
-        o << "    .globl " << name << "\n";
-        o << name << ":\n";
-#endif
+    o << "    .globl " << name << "\n";
+    o << "    .data\n";
+    o << name << ":\n";
+    if (t == Type::INT) {
         o << "    .long " << value << "\n";
-        o << "    .text\n";
+    } else if (t == Type::CHAR) {
+        o << "    .byte " << value << "\n";
+    } else if (t == Type::DOUBLE) {
+        double dval = value;
+        uint64_t ival;
+        std::memcpy(&ival, &dval, sizeof(ival));
+        o << "    .quad " << ival << "\n";
+    } else {
+        o << "    .quad " << value << "\n"; // PTR
     }
+    o << "    .text\n";
 }

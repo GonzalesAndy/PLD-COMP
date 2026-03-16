@@ -45,15 +45,38 @@ public:
         virtual antlrcpp::Any visitExprDereference(ifccParser::ExprDereferenceContext *ctx) override;
         virtual antlrcpp::Any visitDeref_assign_stmt(ifccParser::Deref_assign_stmtContext *ctx) override;
 
+        virtual antlrcpp::Any visitExprConst(ifccParser::ExprConstContext *ctx) override;
+        virtual antlrcpp::Any visitExprChar(ifccParser::ExprCharContext *ctx) override;
+        virtual antlrcpp::Any visitExprParen(ifccParser::ExprParenContext *ctx) override;
+        virtual antlrcpp::Any visitExprUnaryMinus(ifccParser::ExprUnaryMinusContext *ctx) override;
+        virtual antlrcpp::Any visitExprNot(ifccParser::ExprNotContext *ctx) override;
+        virtual antlrcpp::Any visitExprAddSub(ifccParser::ExprAddSubContext *ctx) override;
+        virtual antlrcpp::Any visitExprMulDivMod(ifccParser::ExprMulDivModContext *ctx) override;
+        virtual antlrcpp::Any visitExprRelational(ifccParser::ExprRelationalContext *ctx) override;
+        virtual antlrcpp::Any visitExprEquality(ifccParser::ExprEqualityContext *ctx) override;
+        virtual antlrcpp::Any visitExprBitand(ifccParser::ExprBitandContext *ctx) override;
+        virtual antlrcpp::Any visitExprBitxor(ifccParser::ExprBitxorContext *ctx) override;
+        virtual antlrcpp::Any visitExprBitor(ifccParser::ExprBitorContext *ctx) override;
+        virtual antlrcpp::Any visitExprLogicalAnd(ifccParser::ExprLogicalAndContext *ctx) override;
+        virtual antlrcpp::Any visitExprLogicalOr(ifccParser::ExprLogicalOrContext *ctx) override;
+
         bool hasError() const { return error; }
 
         // Table globale des fonctions déclarées {nom → signature}
         std::map<std::string, FuncSignature> funcTable;
 
+        // Dans CheckVisitor.h (public)
+        const SymbolTable& getSymbolTable() const { return symbolTable; }
+        Type getExprType(ifccParser::ExprContext* ctx) const { return exprTypes.at(ctx); }
+        
 private:
         // Symbol table et état courant de la fonction visitée
         SymbolTable                 symbolTable;
         Type                        currentReturnType = Type::VOID;
         bool                        error = false;
         int                         loopDepth = 0; // tracks nesting level of loops
+
+        // Map qui stocke le type de chaque expression (pour IRGenVisitor)
+        std::map<ifccParser::ExprContext*, Type> exprTypes;
+
 };

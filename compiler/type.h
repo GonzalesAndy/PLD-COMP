@@ -1,4 +1,5 @@
 #pragma once
+#include <string>
 
 /**
  * Types supported by the compiler.
@@ -8,6 +9,7 @@ enum class Type {
     INT,        ///< 32-bit signed integer  (int)
     CHAR,       ///< 8-bit character        (char)
     VOID,       ///< used for procedures / return-less contexts
+    DOUBLE,     ///< 64-bit floating point  (double)
     INT_PTR,    ///< pointer to int         (int*)   — 8 bytes on x86-64
     CHAR_PTR,   ///< pointer to char        (char*)  — 8 bytes on x86-64
 };
@@ -17,6 +19,7 @@ inline int sizeOf(Type t) {
     switch (t) {
         case Type::INT:      return 4;
         case Type::CHAR:     return 1;
+        case Type::DOUBLE:   return 8;
         case Type::INT_PTR:
         case Type::CHAR_PTR: return 8;
         case Type::VOID:     return 0;
@@ -47,3 +50,30 @@ inline Type pointerTo(Type t) {
     }
 }
 
+inline Type type_conversion(Type left, Type right) {
+    if (left == Type::DOUBLE || right == Type::DOUBLE) {
+        return Type::DOUBLE;
+    }
+    if (left == Type::INT || right == Type::INT) {
+        return Type::INT;
+    }
+    return Type::CHAR;
+}
+
+inline bool canConvertImplicitly(Type from, Type to) {
+    if (from == to) return true;
+    if (from == Type::VOID || to == Type::VOID) return false;
+    return true;
+}
+
+inline std::string typeToString(Type t) {
+    switch (t) {
+        case Type::INT: return "int";
+        case Type::CHAR: return "char";
+        case Type::DOUBLE: return "double";
+        case Type::INT_PTR: return "int*";
+        case Type::CHAR_PTR: return "char*";
+        case Type::VOID: return "void";
+    }
+    return "unknown";
+}
