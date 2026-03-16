@@ -22,16 +22,39 @@ antlrcpp::Any IRGenVisitor::visitProg(ifccParser::ProgContext *ctx)
     return 0;
 }
 
+// Helper pour parser les types depuis le contexte
+static Type parseTypeFromContext(ifccParser::TypeContext* typeCtx)
+{
+    std::string base = typeCtx->getText();
+    bool isPtr = (typeCtx->children.size() > 1);
+
+    if (base.find("int") != std::string::npos) {
+        return isPtr ? Type::INT_PTR : Type::INT;
+    }
+    if (base.find("char") != std::string::npos) {
+        return isPtr ? Type::CHAR_PTR : Type::CHAR;
+    }
+    return Type::INT;
+}
+
+static Type parseReturnTypeFromContext(ifccParser::Return_typeContext* retCtx)
+{
+    if (retCtx->getText() == "void") {
+        return Type::VOID;
+    }
+    return parseTypeFromContext(retCtx->type());
+}
+
 antlrcpp::Any IRGenVisitor::visitFunc_def(ifccParser::Func_defContext *ctx)
 {
     std::string funcName = ctx->ID()->getText();
-    Type returnType = (ctx->return_type()->getText() == "void") ? Type::VOID : Type::INT;
+    Type returnType = parseReturnTypeFromContext(ctx->return_type());
 
     // Construire la liste ordonnée des paramètres {nom, type}
     std::vector<std::pair<std::string, Type>> params;
     if (ctx->param_list()) {
         for (auto p : ctx->param_list()->param()) {
-            params.push_back({p->ID()->getText(), Type::INT});
+            params.push_back({p->ID()->getText(), parseTypeFromContext(p->type())});
         }
     }
 
@@ -72,14 +95,37 @@ antlrcpp::Any IRGenVisitor::visitBlock(ifccParser::BlockContext *ctx)
     return 0;
 }
 
+antlrcpp::Any IRGenVisitor::visitDecl(ifccParser::DeclContext *ctx)
+{
+    // Parser le type de base de la déclaration
+    currentDeclType = parseTypeFromContext(ctx->type());
+
+    // Visiter chaque declarator avec ce type
+    for (auto decl : ctx->declarator()) {
+        this->visit(decl);
+    }
+
+    return 0;
+}
+
 antlrcpp::Any IRGenVisitor::visitDeclarator(ifccParser::DeclaratorContext *ctx)
 {
     std::string name = ctx->ID()->getText();
-    std::string irName = cfg->add_to_symbol_table(name, Type::INT);
+
+    // Déterminer le type final (baseType ou baseType*)
+    Type varType = currentDeclType;
+    if (ctx->children.size() > 0 && ctx->children[0]->getText() == "*") {
+        // Le declarator commence par '*', donc on a un pointeur au type de base
+        varType = pointerTo(currentDeclType);
+    }
+
+    std::string irName = cfg->add_to_symbol_table(name, varType);
+
     if (ctx->expr()) {
         std::string src = VISIT_STR(ctx->expr());
-        cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {irName, src});
+        cfg->current_bb->add_IRInstr(Operation::copy, varType, {irName, src});
     }
+
     return 0;
 }
 
@@ -88,7 +134,8 @@ antlrcpp::Any IRGenVisitor::visitAssign_stmt(ifccParser::Assign_stmtContext *ctx
     std::string name = ctx->ID()->getText();
     std::string irName = cfg->get_var_ir_name(name);
     std::string src  = VISIT_STR(ctx->expr());
-    cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {irName, src});
+    Type varType = cfg->get_var_type(irName);
+	cfg->current_bb->add_IRInstr(Operation::copy, varType, {irName, src});
     return 0;
 }
 
@@ -701,4 +748,75 @@ antlrcpp::Any IRGenVisitor::visitExprLogicalOr(ifccParser::ExprLogicalOrContext 
     std::string dest = cfg->create_new_tempvar(Type::INT);
     cfg->current_bb->add_IRInstr(Operation::lor, Type::INT, {dest, l, r});
     return antlrcpp::Any(dest);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Pointer operations
+// ─────────────────────────────────────────────────────────────────────────────
+
+antlrcpp::Any IRGenVisitor::visitExprAddressOf(ifccParser::ExprAddressOfContext *ctx)
+{
+    // &x : prendre l'adresse d'une variable
+    std::string varName = ctx->ID()->getText();
+    std::string varIR = cfg->get_var_ir_name(varName);
+
+    // Obtenir le type de la variable
+    Type varType = cfg->get_var_type(varIR);
+
+    // Le type du résultat est le pointeur vers ce type
+    Type resultType = pointerTo(varType);
+
+    // Créer une temporaire pour stocker l'adresse
+    std::string dest = cfg->create_new_tempvar(resultType);
+
+    // Émettre l'instruction addr_of
+    cfg->current_bb->add_IRInstr(Operation::addr_of, resultType, {dest, varIR});
+
+    return antlrcpp::Any(dest);
+}
+
+antlrcpp::Any IRGenVisitor::visitExprDereference(ifccParser::ExprDereferenceContext *ctx)
+{
+    // *expr : déréférencer un pointeur
+    std::string ptrVar = VISIT_STR(ctx->expr());
+
+    // Obtenir le type du pointeur
+    Type ptrType = cfg->get_var_type(ptrVar);
+
+    // Le type du résultat est le type pointé
+    Type resultType = pointedType(ptrType);
+
+    // Créer une temporaire pour stocker la valeur déréférencée
+    std::string dest = cfg->create_new_tempvar(resultType);
+
+    // Émettre l'instruction deref_read
+    cfg->current_bb->add_IRInstr(Operation::deref_read, resultType, {dest, ptrVar});
+
+    return antlrcpp::Any(dest);
+}
+
+antlrcpp::Any IRGenVisitor::visitDeref_assign_stmt(ifccParser::Deref_assign_stmtContext *ctx)
+{
+    // *ptr = value;
+    
+    // First, visit the pointer expression to get the IR variable holding the address
+    std::string ptrVar = VISIT_STR(ctx->expr(0)); 
+    
+    // Then visit the value expression to get the IR variable holding the value to write
+    std::string value = VISIT_STR(ctx->expr(1));   
+    
+    // Const propagation for value
+    if (!value.empty() && value[0] == '#') {
+        std::string tmp = cfg->create_new_tempvar(Type::INT); // Type INT par défaut pour constante
+        cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {tmp, value});
+        value = tmp;
+    }
+
+    // Get ptr type
+    Type ptrType = cfg->get_var_type(ptrVar);
+
+    // Émettre l'instruction deref_write
+    cfg->current_bb->add_IRInstr(Operation::deref_write, ptrType, {ptrVar, value});
+
+    return 0;
 }

@@ -7,7 +7,7 @@
  */
 class X86_64Backend : public Backend {
 public:
-    std::string var_to_addr(int index) const override;
+std::string var_to_addr(int index, int size) const override;
 
     void emit_instr(Operation op, Type t,
                     const std::vector<std::string>& params,
@@ -30,4 +30,10 @@ public:
 private:
     // Resolve one parameter to its assembly operand
     std::string loc(const std::string& param, CFG* cfg) const;
+
+    // Helper: retourne le suffixe d'instruction (l/q) selon le type
+    std::string size_suffix(Type t) const;
+
+    // Helper: retourne le registre approprié (32/64 bits) selon le type
+    std::string get_register(const std::string& base_name, Type t) const;
 };

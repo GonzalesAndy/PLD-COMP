@@ -37,6 +37,10 @@ public:
         virtual antlrcpp::Any visitExprPostIncr(ifccParser::ExprPostIncrContext *ctx) override;
         virtual antlrcpp::Any visitExprPostDecr(ifccParser::ExprPostDecrContext *ctx) override;
 
+        virtual antlrcpp::Any visitExprAddressOf(ifccParser::ExprAddressOfContext *ctx) override;
+        virtual antlrcpp::Any visitExprDereference(ifccParser::ExprDereferenceContext *ctx) override;
+        virtual antlrcpp::Any visitDeref_assign_stmt(ifccParser::Deref_assign_stmtContext *ctx) override;
+
         bool hasError() const { return error; }
 
         // Table globale des fonctions déclarées {nom → signature}

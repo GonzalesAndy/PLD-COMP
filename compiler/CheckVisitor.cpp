@@ -1,10 +1,36 @@
 #include "CheckVisitor.h"
 #include <iostream>
 
-// helper : string "int"/"void" → Type
-static Type parseType(const std::string& s)
+// helper : parse type from type context
+static Type parseType(ifccParser::TypeContext* typeCtx)
 {
-    return s == "void" ? Type::VOID : Type::INT;
+    std::string base = typeCtx->getText();
+
+    if (base == "void" || base == "void*") {
+        return Type::VOID;
+    }
+
+    // Vérifier si c'est un pointeur
+    bool isPtr = (typeCtx->children.size() > 1);  // "int" '*'? → size > 1 si '*' présent
+
+    if (base.find("int") != std::string::npos) {
+        return isPtr ? Type::INT_PTR : Type::INT;
+    }
+    if (base.find("char") != std::string::npos) {
+        return isPtr ? Type::CHAR_PTR : Type::CHAR;
+    }
+
+    return Type::INT;  // défaut
+}
+
+// helper : parse return type
+static Type parseReturnType(ifccParser::Return_typeContext* retCtx)
+{
+    if (!retCtx->type()) {
+        // "void" sans type()
+        return Type::VOID;
+    }
+    return parseType(retCtx->type());
 }
 
 antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
@@ -13,10 +39,10 @@ antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
     for (auto decl : ctx->func_decl()) {
         std::string name = decl->ID()->getText();
         FuncSignature sig;
-        sig.returnType = parseType(decl->return_type()->getText());
+        sig.returnType = parseReturnType(decl->return_type());
         if (decl->param_list()) {
             for (auto p : decl->param_list()->param()) {
-                sig.paramTypes.push_back(Type::INT);
+                sig.paramTypes.push_back(parseType(p->type()));
             }
         }
         if (!funcTable.count(name)) {
@@ -27,10 +53,10 @@ antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
     for (auto func : ctx->func_def()) {
         std::string name = func->ID()->getText();
         FuncSignature sig;
-        sig.returnType = parseType(func->return_type()->getText());
+        sig.returnType = parseReturnType(func->return_type());
         if (func->param_list()) {
             for (auto p : func->param_list()->param()) {
-                sig.paramTypes.push_back(Type::INT); // seul type supporté : int
+                sig.paramTypes.push_back(parseType(p->type()));
             }
         }
         if (funcTable.count(name)) {
@@ -63,7 +89,7 @@ antlrcpp::Any CheckVisitor::visitFunc_def(ifccParser::Func_defContext *ctx)
 {
     // Réinitialiser la symbol table locale pour cette fonction
     symbolTable = SymbolTable();
-    currentReturnType = parseType(ctx->return_type()->getText());
+    currentReturnType = parseReturnType(ctx->return_type());
 
     symbolTable.enterScope();
 
@@ -75,7 +101,7 @@ antlrcpp::Any CheckVisitor::visitFunc_def(ifccParser::Func_defContext *ctx)
                 std::cerr << "error: duplicate parameter '" << name << "'\n";
                 error = true;
             }
-            symbolTable.declare(name, Type::INT);
+            symbolTable.declare(name, parseType(p->type()));
             symbolTable.markUsed(name); // un paramètre est implicitement "utilisé"
         }
     }
@@ -116,6 +142,8 @@ antlrcpp::Any CheckVisitor::visitBlock(ifccParser::BlockContext *ctx)
 
 antlrcpp::Any CheckVisitor::visitDecl(ifccParser::DeclContext *ctx)
 {
+    Type baseType = parseType(ctx->type());
+
     for (auto decl : ctx->declarator()) {
         std::string varName = decl->ID()->getText();
         if (symbolTable.isDeclaredInCurrentScope(varName)) {
@@ -126,7 +154,15 @@ antlrcpp::Any CheckVisitor::visitDecl(ifccParser::DeclContext *ctx)
         if (decl->expr()) {
             this->visit(decl->expr());
         }
-        symbolTable.declare(varName, Type::INT);
+
+        // Gérer le '*' optionnel du declarator (int *p vs int p)
+        Type varType = baseType;
+        if (decl->children.size() > 0 && decl->children[0]->getText() == "*") {
+            // Le declarator commence par '*', donc on a un pointeur
+            varType = pointerTo(baseType);
+        }
+
+        symbolTable.declare(varName, varType);
     }
     return 0;
 }
@@ -306,13 +342,51 @@ antlrcpp::Any CheckVisitor::visitExprPostIncr(ifccParser::ExprPostIncrContext *c
 antlrcpp::Any CheckVisitor::visitExprPostDecr(ifccParser::ExprPostDecrContext *ctx)
 {
     std::string varName = ctx->ID()->getText();
-    
+
     if (!symbolTable.isDeclared(varName)) {
         std::cerr << "error: variable '" << varName << "' used but not declared\n";
         error = true;
         return 0;
     }
-    
+
     symbolTable.markUsed(varName);
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitExprAddressOf(ifccParser::ExprAddressOfContext *ctx)
+{
+    // &x requiert que x soit une lvalue (variable)
+    std::string varName = ctx->ID()->getText();
+
+    if (!symbolTable.isDeclared(varName)) {
+        std::cerr << "error: cannot take address of undeclared variable '" << varName << "'\n";
+        error = true;
+        return 0;
+    }
+
+    symbolTable.markUsed(varName);
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitExprDereference(ifccParser::ExprDereferenceContext *ctx)
+{
+    // Visiter l'expression déréférencée
+    this->visit(ctx->expr());
+
+    // Note: on ne peut pas vérifier ici que l'expression est bien un pointeur
+    // car on n'a pas de système de types pour les expressions.
+    // Cette vérification sera faite au niveau IRGen ou on peut la faire
+    // de manière simplifiée si on garde le type des variables.
+
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitDeref_assign_stmt(ifccParser::Deref_assign_stmtContext *ctx)
+{
+    // *expr = expr;
+    // Visiter les deux expressions
+    this->visit(ctx->expr(0));  // lhs (pointeur)
+    this->visit(ctx->expr(1));  // rhs (valeur)
+
     return 0;
 }
