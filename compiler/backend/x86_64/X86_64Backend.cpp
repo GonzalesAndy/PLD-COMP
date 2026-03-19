@@ -2,6 +2,7 @@
 #include "../../IR.h"   // for CFG::IR_reg_to_asm
 #include <unordered_map>
 #include <cstring>
+#include <cstdint>
 
 
 // Helpers
