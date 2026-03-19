@@ -320,8 +320,8 @@ antlrcpp::Any CheckVisitor::visitCondition_stmt(ifccParser::Condition_stmtContex
 {
     this->visit(ctx->expr());
 
-    for (auto block : ctx->block()) {
-        this->visit(block);
+    for (auto stmt : ctx->stmt()) {
+        this->visit(stmt);
     }
     return 0;
 }
@@ -330,7 +330,7 @@ antlrcpp::Any CheckVisitor::visitWhile_stmt(ifccParser::While_stmtContext *ctx)
 {
     this->visit(ctx->expr());
     loopDepth++;
-    this->visit(ctx->block());
+    this->visit(ctx->stmt());
     loopDepth--;
     return 0;
 }
@@ -338,7 +338,7 @@ antlrcpp::Any CheckVisitor::visitWhile_stmt(ifccParser::While_stmtContext *ctx)
 antlrcpp::Any CheckVisitor::visitDo_while_stmt(ifccParser::Do_while_stmtContext *ctx)
 {
     loopDepth++;
-    this->visit(ctx->block());
+    this->visit(ctx->stmt());
     loopDepth--;
     this->visit(ctx->expr());
     return 0;
@@ -350,7 +350,7 @@ antlrcpp::Any CheckVisitor::visitFor_loop_stmt(ifccParser::For_loop_stmtContext 
     this->visit(ctx->expr(1)); // cond
     this->visit(ctx->expr(2)); // step
     loopDepth++;
-    this->visit(ctx->block());
+    this->visit(ctx->stmt());
     loopDepth--;
     return 0;
 }

@@ -229,7 +229,7 @@ antlrcpp::Any IRGenVisitor::visitCondition_stmt(ifccParser::Condition_stmtContex
         cond = tmp;
     } 
     
-    bool hasElse = ctx->block().size() == 2;
+    bool hasElse = ctx->stmt().size() == 2;
 
     BasicBlock* then_bb    = new BasicBlock(cfg, cfg->new_BB_name());
     BasicBlock* afterif_bb = new BasicBlock(cfg, cfg->new_BB_name());
@@ -244,14 +244,14 @@ antlrcpp::Any IRGenVisitor::visitCondition_stmt(ifccParser::Condition_stmtContex
     cfg->add_bb(afterif_bb);
 
     cfg->current_bb = then_bb;
-    visit(ctx->block(0));
+    visit(ctx->stmt(0));
     
     cfg->current_bb->exit_true  = afterif_bb;
     cfg->current_bb->exit_false = nullptr;
 
     if (else_bb) {
         cfg->current_bb = else_bb;
-        visit(ctx->block(1));
+        visit(ctx->stmt(1));
         cfg->current_bb->exit_true  = afterif_bb;
         cfg->current_bb->exit_false = nullptr;
     }
@@ -292,7 +292,7 @@ antlrcpp::Any IRGenVisitor::visitWhile_stmt(ifccParser::While_stmtContext *ctx)
     // Body block.
     cfg->current_bb = body_bb;
     loopStack.push({cond_bb, afterwhile_bb});
-    visit(ctx->block());
+    visit(ctx->stmt());
     loopStack.pop();
 
     // Jump back to condition check.
@@ -321,7 +321,7 @@ antlrcpp::Any IRGenVisitor::visitDo_while_stmt(ifccParser::Do_while_stmtContext 
     // Body block.
     cfg->current_bb = body_bb;
     loopStack.push({cond_bb, after_bb});
-    visit(ctx->block());
+    visit(ctx->stmt());
     loopStack.pop();
 
     // Jump to condition check.
@@ -379,7 +379,7 @@ antlrcpp::Any IRGenVisitor::visitFor_loop_stmt(ifccParser::For_loop_stmtContext 
     // 3. Body block
     cfg->current_bb = body_bb;
     loopStack.push({step_bb, after_bb});
-    visit(ctx->block());
+    visit(ctx->stmt());
     loopStack.pop();
 
     // Jump to step.

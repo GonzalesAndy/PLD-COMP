@@ -38,12 +38,12 @@ array_assign_stmt : ID '[' expr ']' '=' expr ';' ;
 
 
 deref_assign_stmt : '*' expr '=' expr ';' ;
-while_stmt : 'while' '(' expr ')' block ;
-do_while_stmt : 'do' block 'while' '(' expr ')' ';' ;
-for_loop_stmt : 'for' '(' expr ';' expr ';' expr ')' block ;
+while_stmt : 'while' '(' expr ')' stmt ;
+do_while_stmt : 'do' stmt 'while' '(' expr ')' ';' ;
+for_loop_stmt : 'for' '(' expr ';' expr ';' expr ')' stmt ;
 break_stmt : 'break' ';' ;
 continue_stmt : 'continue' ';' ;
-condition_stmt : 'if' '(' expr ')' block ('else' block)? ;
+condition_stmt : 'if' '(' expr ')' stmt ('else' stmt)? ;
 compound_assign_stmt : ID op=('+=' | '-=' | '*=' | '/=' | '%=' | '&=' | '|=' | '^=') expr ';' ;
 incr_decr_stmt : ('++' | '--') ID ';'     # preIncrDecrStmt
                | ID ('++' | '--') ';'     # postIncrDecrStmt
