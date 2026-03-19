@@ -101,6 +101,7 @@ public:
 
     // ── Symbol table ─────────────────────────────────────────────────────────
     std::string add_to_symbol_table(const std::string& name, Type t);
+    std::string add_array_to_symbol_table(const std::string& name, Type elemType, int arraySize);
     std::string create_new_tempvar(Type t);
     int         get_var_index(const std::string& name); // called with IR name
     Type        get_var_type(const std::string& name); // called with IR name
@@ -121,6 +122,7 @@ protected:
     SymbolTable symbolTable;
     std::map<std::string, Type> SymbolType;
     std::map<std::string, int>  SymbolIndex;
+    std::map<std::string, int>  ArraySize;  ///< Track array sizes by IR name
     std::vector<std::string> globals; // List of global variable names
     int nextFreeSymbolIndex;
     int nextBBnumber;

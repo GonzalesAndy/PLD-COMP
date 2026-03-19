@@ -77,3 +77,7 @@ inline std::string typeToString(Type t) {
     }
     return "unknown";
 }
+
+inline bool isIntegerType(Type t) {
+    return t == Type::INT || t == Type::CHAR;
+}

@@ -59,6 +59,10 @@ public:
         virtual antlrcpp::Any visitExprBitor(ifccParser::ExprBitorContext *ctx) override;
         virtual antlrcpp::Any visitExprLogicalAnd(ifccParser::ExprLogicalAndContext *ctx) override;
         virtual antlrcpp::Any visitExprLogicalOr(ifccParser::ExprLogicalOrContext *ctx) override;
+        
+        virtual antlrcpp::Any visitArray_decl(ifccParser::Array_declContext *ctx) override;
+        virtual antlrcpp::Any visitArray_assign_stmt(ifccParser::Array_assign_stmtContext *ctx) override;
+        virtual antlrcpp::Any visitExprArrayAccess(ifccParser::ExprArrayAccessContext *ctx) override;
 
         bool hasError() const { return error; }
 

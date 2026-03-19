@@ -732,4 +732,134 @@ antlrcpp::Any CheckVisitor::visitExprLogicalOr(ifccParser::ExprLogicalOrContext 
     return Type::INT;
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// Array handling
+// ═══════════════════════════════════════════════════════════════════════════
 
+antlrcpp::Any CheckVisitor::visitArray_decl(ifccParser::Array_declContext *ctx)
+{
+    Type baseType = parseType(ctx->type());
+    std::string arrayName = ctx->ID()->getText();
+    
+    // Parse array size (should be a CONST)
+    std::string sizeStr = ctx->CONST()->getText();
+    int arraySize = std::stoi(sizeStr);
+    
+    if (arraySize <= 0) {
+        std::cerr << "error: array size must be positive, got " << arraySize << "\n";
+        error = true;
+        return 0;
+    }
+    
+    if (symbolTable.isDeclaredInCurrentScope(arrayName)) {
+        std::cerr << "error: array '" << arrayName << "' already declared\n";
+        error = true;
+        return 0;
+    }
+    
+    // Declare the array symbol with size information
+    symbolTable.declare(arrayName, baseType);
+    auto& sym = const_cast<SymbolTable::Symbol&>(symbolTable.lookup(arrayName));
+    sym.arraySize = arraySize;
+    
+    // Validate initializer if present
+    if (ctx->expr().size() > 0) {
+        // Check that initializer expressions have compatible types
+        for (size_t i = 0; i < ctx->expr().size(); i++) {
+            Type exprType = std::any_cast<Type>(visit(ctx->expr(i)));
+            if (!canConvertImplicitly(exprType, baseType)) {
+                std::cerr << "error: array initializer element " << i 
+                          << " has incompatible type\n";
+                error = true;
+            }
+        }
+        
+        // Check that we're not initializing more elements than array size
+        if ((int)ctx->expr().size() > arraySize) {
+            std::cerr << "error: array initializer has more elements (" 
+                      << ctx->expr().size() << ") than array size (" 
+                      << arraySize << ")\n";
+            error = true;
+        }
+    }
+    
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitArray_assign_stmt(ifccParser::Array_assign_stmtContext *ctx)
+{
+    std::string arrayName = ctx->ID()->getText();
+    
+    // Check array is declared
+    if (!symbolTable.isDeclared(arrayName)) {
+        std::cerr << "error: array '" << arrayName << "' used but not declared\n";
+        error = true;
+        return 0;
+    }
+    
+    const SymbolTable::Symbol& arraySym = symbolTable.lookup(arrayName);
+    
+    // Check it's actually an array
+    if (arraySym.arraySize < 0) {
+        std::cerr << "error: '" << arrayName << "' is not an array\n";
+        error = true;
+        return 0;
+    }
+    
+    // Validate index expression (should be an integer)
+    Type indexType = std::any_cast<Type>(visit(ctx->expr(0)));
+    if (!isIntegerType(indexType)) {
+        std::cerr << "error: array index must be an integer type\n";
+        error = true;
+    }
+    
+    // Validate value expression (should be assignable to array element type)
+    Type valueType = std::any_cast<Type>(visit(ctx->expr(1)));
+    if (!canConvertImplicitly(valueType, arraySym.type)) {
+        std::cerr << "error: cannot assign value of type '" << typeToString(valueType)
+                  << "' to array element of type '" << typeToString(arraySym.type) << "'\n";
+        error = true;
+    }
+    
+    // Mark array as used
+    symbolTable.markUsed(arrayName);
+    
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitExprArrayAccess(ifccParser::ExprArrayAccessContext *ctx)
+{
+    std::string arrayName = ctx->ID()->getText();
+    
+    // Check array is declared
+    if (!symbolTable.isDeclared(arrayName)) {
+        std::cerr << "error: array '" << arrayName << "' used but not declared\n";
+        error = true;
+        exprTypes[ctx] = Type::INT;
+        return Type::INT;
+    }
+    
+    const SymbolTable::Symbol& arraySym = symbolTable.lookup(arrayName);
+    
+    // Check it's actually an array
+    if (arraySym.arraySize < 0) {
+        std::cerr << "error: '" << arrayName << "' is not an array\n";
+        error = true;
+        exprTypes[ctx] = Type::INT;
+        return Type::INT;
+    }
+    
+    // Validate index expression (should be an integer)
+    Type indexType = std::any_cast<Type>(visit(ctx->expr()));
+    if (!isIntegerType(indexType)) {
+        std::cerr << "error: array index must be an integer type\n";
+        error = true;
+    }
+    
+    // Mark array as used
+    symbolTable.markUsed(arrayName);
+    
+    // Array access returns the element type
+    exprTypes[ctx] = arraySym.type;
+    return arraySym.type;
+}

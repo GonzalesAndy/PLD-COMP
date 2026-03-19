@@ -138,6 +138,27 @@ std::string CFG::add_to_symbol_table(const std::string& sourceName, Type t)
     return irName;
 }
 
+std::string CFG::add_array_to_symbol_table(const std::string& sourceName, Type elemType, int arraySize)
+{
+    std::string irName = sourceName + "_" + std::to_string(nextVarId++);
+    symbolTable.declareArray(sourceName, elemType, arraySize, irName);
+    
+    SymbolType[irName]  = elemType;
+    ArraySize[irName]   = arraySize;  // Track the array size
+    int elemSize = sizeOf(elemType);
+    int totalSize = elemSize * arraySize;
+    
+    // Align on 8 bytes if total size is large
+    if (totalSize % 8 != 0) {
+        totalSize += (8 - (totalSize % 8));
+    }
+    nextFreeSymbolIndex += totalSize;
+    
+    SymbolIndex[irName] = nextFreeSymbolIndex;
+    return irName;
+}
+
+
 std::string CFG::create_new_tempvar(Type t)
 {
     std::string name = "!tmp" + std::to_string(nextTempIndex++);

@@ -28,6 +28,28 @@ bool SymbolTable::declare(const std::string& name, Type t, const std::string& ir
     sym.irName = irName.empty() ? name : irName;
     sym.depth = currentDepth();
     sym.used = false;
+    sym.arraySize = -1;  // Not an array
+    
+    currentScope[name] = sym;
+    return true;
+}
+
+bool SymbolTable::declareArray(const std::string& name, Type elementType, int size, const std::string& irName) {
+    if (scopeStack.empty()) {
+        throw std::runtime_error("No open scope");
+    }
+    auto& currentScope = scopeStack.back();
+    if (currentScope.find(name) != currentScope.end()) {
+        return false; // Already declared in current scope
+    }
+    
+    Symbol sym;
+    sym.type = elementType;
+    sym.name = name;
+    sym.irName = irName.empty() ? name : irName;
+    sym.depth = currentDepth();
+    sym.used = false;
+    sym.arraySize = size;  // This is an array
     
     currentScope[name] = sym;
     return true;

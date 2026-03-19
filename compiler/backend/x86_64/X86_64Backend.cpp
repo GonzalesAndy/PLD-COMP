@@ -431,6 +431,58 @@ void X86_64Backend::emit_instr(Operation op, Type t,
             }
             break;
 
+        case Operation::array_read: {
+            // params: {dest, array_base, index}
+            // Compute address: array_base + index * sizeof(element)
+            int elemSize = sizeOf(t);
+            o << "    movl " << L(2) << ", %ecx\n";      // Load index into ecx
+            if (elemSize > 1) {
+                o << "    imull $" << elemSize << ", %ecx\n"; // Multiply by element size
+            }
+            o << "    movslq %ecx, %rcx\n";              // Convert to 64-bit signed offset
+            o << "    leaq " << L(1) << ", %rax\n";      // Load array base address using leaq
+            if (t == Type::CHAR) {
+                o << "    movzbl (%rax,%rcx,1), %ecx\n";
+                o << "    movl %ecx, " << L(0) << "\n";
+            } else if (t == Type::INT) {
+                o << "    movl (%rax,%rcx,1), %ecx\n";
+                o << "    movl %ecx, " << L(0) << "\n";
+            } else if (t == Type::DOUBLE) {
+                o << "    movsd (%rax,%rcx,1), %xmm0\n";
+                o << "    movsd %xmm0, " << L(0) << "\n";
+            } else {
+                o << "    movq (%rax,%rcx,1), %rcx\n";
+                o << "    movq %rcx, " << L(0) << "\n";
+            }
+            break;
+        }
+
+        case Operation::array_write: {
+            // params: {array_base, index, value}
+            // Compute address: array_base + index * sizeof(element)
+            int elemSize = sizeOf(t);
+            o << "    movl " << L(1) << ", %ecx\n";      // Load index into ecx
+            if (elemSize > 1) {
+                o << "    imull $" << elemSize << ", %ecx\n"; // Multiply by element size
+            }
+            o << "    movslq %ecx, %rcx\n";              // Convert to 64-bit signed offset
+            o << "    leaq " << L(0) << ", %rax\n";      // Load array base address using leaq
+            if (t == Type::CHAR) {
+                o << "    movzbl " << L(2) << ", %edx\n";
+                o << "    movb %dl, (%rax,%rcx,1)\n";
+            } else if (t == Type::INT) {
+                o << "    movl " << L(2) << ", %edx\n";
+                o << "    movl %edx, (%rax,%rcx,1)\n";
+            } else if (t == Type::DOUBLE) {
+                o << "    movsd " << L(2) << ", %xmm0\n";
+                o << "    movsd %xmm0, (%rax,%rcx,1)\n";
+            } else {
+                o << "    movq " << L(2) << ", %rdx\n";
+                o << "    movq %rdx, (%rax,%rcx,1)\n";
+            }
+            break;
+        }
+
         case Operation::int_to_double:
             o << "    movl " << L(1) << ", %eax\n";
             o << "    cvtsi2sd %eax, %xmm0\n";

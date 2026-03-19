@@ -30,6 +30,7 @@ public:
         std::string name;       
         std::string irName;     // Unique IR name, e.g. "a_1" or "a_0"
         int         depth;      
+        int         arraySize  = -1;  // -1 if not an array, >= 0 for array size
     };
     
     // ── Scope management ─────────────────────────────────────────────────────
@@ -51,6 +52,13 @@ public:
      *         the current scope (shadowing allowed, redeclaration not).
      */
     bool declare(const std::string& name, Type t, const std::string& irName = "");
+
+    /**
+     * Declare a new array variable in the current scope.
+     * @return true if declaration succeeded, false if name already exists in
+     *         the current scope.
+     */
+    bool declareArray(const std::string& name, Type elementType, int size, const std::string& irName = "");
 
     /**
      * Mark a variable as used.  Silently succeeds if the variable is not

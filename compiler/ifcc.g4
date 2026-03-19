@@ -18,8 +18,10 @@ type : 'int' '*'?
 
 stmt : deref_assign_stmt
      | compound_assign_stmt
+     | array_assign_stmt
      | incr_decr_stmt
      | decl
+     | array_decl
      | condition_stmt
      | while_stmt
      | return_stmt
@@ -30,6 +32,10 @@ stmt : deref_assign_stmt
      | do_while_stmt
      | for_loop_stmt
      ;
+
+array_decl : type ID '[' CONST ']' ('=' '{' (expr (',' expr)*)? '}' )? ';' ;
+array_assign_stmt : ID '[' expr ']' '=' expr ';' ;
+
 
 deref_assign_stmt : '*' expr '=' expr ';' ;
 while_stmt : 'while' '(' expr ')' block ;
@@ -58,6 +64,7 @@ expr : '&' ID                                    # exprAddressOf
      | expr op='&&'              expr            # exprLogicalAnd
      | expr op='||'              expr            # exprLogicalOr
      | ID '(' (expr (',' expr)*)? ')'            # exprCall
+     | ID '[' expr ']'                           # exprArrayAccess
      | '(' expr ')'                              # exprParen
      | ID                                        # exprId
      | CONST                                     # exprConst

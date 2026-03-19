@@ -59,6 +59,18 @@ enum class Operation {
      * Le type t indique le type pointé (INT, CHAR).
      */
     deref_write,
+    /**
+     * array_read : {dest, array, index}
+     * Lit l'élément array[index] et le stocke dans dest.
+     * Le type t indique le type des éléments du tableau.
+     */
+    array_read,
+    /**
+     * array_write : {array, index, val}
+     * Écrit val dans array[index].
+     * Le type t indique le type des éléments du tableau.
+     */
+    array_write,
     int_to_double,
     double_to_int,
     char_to_double,

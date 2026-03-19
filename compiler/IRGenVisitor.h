@@ -41,6 +41,8 @@ public:
     virtual antlrcpp::Any visitExprAssign(ifccParser::ExprAssignContext *ctx) override;
     virtual antlrcpp::Any visitDecl(ifccParser::DeclContext *ctx) override;
     virtual antlrcpp::Any visitDeclarator(ifccParser::DeclaratorContext *ctx) override;
+    virtual antlrcpp::Any visitArray_decl(ifccParser::Array_declContext *ctx) override;
+    virtual antlrcpp::Any visitArray_assign_stmt(ifccParser::Array_assign_stmtContext *ctx) override;
     virtual antlrcpp::Any visitCondition_stmt(ifccParser::Condition_stmtContext *ctx) override;
     virtual antlrcpp::Any visitWhile_stmt(ifccParser::While_stmtContext *ctx) override;
     virtual antlrcpp::Any visitDo_while_stmt(ifccParser::Do_while_stmtContext *ctx) override;
@@ -65,6 +67,7 @@ public:
     virtual antlrcpp::Any visitExprCall(ifccParser::ExprCallContext *ctx) override;
     virtual antlrcpp::Any visitExprLogicalAnd(ifccParser::ExprLogicalAndContext *ctx) override;
     virtual antlrcpp::Any visitExprLogicalOr(ifccParser::ExprLogicalOrContext *ctx) override;
+    virtual antlrcpp::Any visitExprArrayAccess(ifccParser::ExprArrayAccessContext *ctx) override;
 
     //Syntaxic Suger (++, += ...) operators
     virtual antlrcpp::Any visitCompound_assign_stmt(ifccParser::Compound_assign_stmtContext *ctx) override;

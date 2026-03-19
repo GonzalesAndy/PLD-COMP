@@ -1117,3 +1117,119 @@ std::string IRGenVisitor::insertConversion(const std::string& var, Type from, Ty
     return dest;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+//  Array operations
+// ─────────────────────────────────────────────────────────────────────────────
+
+antlrcpp::Any IRGenVisitor::visitArray_decl(ifccParser::Array_declContext *ctx)
+{
+    Type baseType = parseTypeFromContext(ctx->type());
+    std::string arrayName = ctx->ID()->getText();
+    
+    // Parse array size
+    std::string sizeStr = ctx->CONST()->getText();
+    int arraySize = std::stoi(sizeStr);
+    
+    if (cfg) {
+        // Local array - allocate on stack with correct size
+        std::string irName = cfg->add_array_to_symbol_table(arrayName, baseType, arraySize);
+        
+        // Handle initializers if present
+        if (ctx->expr().size() > 0) {
+            for (size_t i = 0; i < ctx->expr().size(); i++) {
+                std::string elemValue = VISIT_STR(ctx->expr(i));
+                Type exprType = check.getExprType(ctx->expr(i));
+                
+                // Convert if necessary
+                std::string converted = insertConversion(elemValue, exprType, baseType);
+                
+                // Create constant index
+                std::string indexVar = cfg->create_new_tempvar(Type::INT);
+                cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {indexVar, "#" + std::to_string(i)});
+                
+                // Emit array write for initialization
+                cfg->current_bb->add_IRInstr(Operation::array_write, baseType, 
+                    {irName, indexVar, converted});
+            }
+        }
+    } else {
+        // Global array - allocate storage statically
+        globalOrderedNames.push_back(arrayName);
+        globalTypesMap[arrayName] = baseType;
+        
+        // Initialize array elements
+        if (ctx->expr().size() > 0) {
+            for (size_t i = 0; i < ctx->expr().size(); i++) {
+                try {
+                    globalInitialValues[arrayName] = evaluateConstExpr(ctx->expr(0));
+                } catch (...) {
+                    globalInitialValues[arrayName] = 0;
+                }
+                break;  // Just store first element for now
+            }
+        }
+    }
+    
+    return 0;
+}
+
+antlrcpp::Any IRGenVisitor::visitArray_assign_stmt(ifccParser::Array_assign_stmtContext *ctx)
+{
+    // arr[idx] = value;
+    std::string arrayName = ctx->ID()->getText();
+    std::string arrayIrName = cfg->get_var_ir_name(arrayName);
+    Type arrayElemType = cfg->get_var_type(arrayIrName);
+    
+    // Evaluate index expression
+    std::string indexVar = VISIT_STR(ctx->expr(0));
+    Type indexType = check.getExprType(ctx->expr(0));
+    
+    // Convert index to int if needed
+    if (indexType != Type::INT) {
+        std::string tmp = cfg->create_new_tempvar(Type::INT);
+        cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {tmp, indexVar});
+        indexVar = tmp;
+    }
+    
+    // Evaluate value expression
+    std::string value = VISIT_STR(ctx->expr(1));
+    Type exprType = check.getExprType(ctx->expr(1));
+    
+    // Convert value to array element type if needed
+    std::string converted = insertConversion(value, exprType, arrayElemType);
+    
+    // Emit array write operation
+    // array_write: address = base + (index * sizeof(element))
+    cfg->current_bb->add_IRInstr(Operation::array_write, arrayElemType, 
+        {arrayIrName, indexVar, converted});
+    
+    return 0;
+}
+
+antlrcpp::Any IRGenVisitor::visitExprArrayAccess(ifccParser::ExprArrayAccessContext *ctx)
+{
+    // arr[idx]
+    std::string arrayName = ctx->ID()->getText();
+    std::string arrayIrName = cfg->get_var_ir_name(arrayName);
+    Type arrayElemType = cfg->get_var_type(arrayIrName);
+    
+    // Evaluate index expression
+    std::string indexVar = VISIT_STR(ctx->expr());
+    Type indexType = check.getExprType(ctx->expr());
+    
+    // Convert index to int if needed
+    if (indexType != Type::INT) {
+        std::string tmp = cfg->create_new_tempvar(Type::INT);
+        cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {tmp, indexVar});
+        indexVar = tmp;
+    }
+    
+    // Create temporary to hold result
+    std::string dest = cfg->create_new_tempvar(arrayElemType);
+    
+    // Emit array read operation
+    cfg->current_bb->add_IRInstr(Operation::array_read, arrayElemType, 
+        {dest, arrayIrName, indexVar});
+    
+    return antlrcpp::Any(dest);
+}
