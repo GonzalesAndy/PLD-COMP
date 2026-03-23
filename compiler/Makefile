@@ -22,7 +22,8 @@ OBJECTS=build/ifccBaseVisitor.o \
 	build/CheckVisitor.o \
 	build/SymbolTable.o \
 	build/IR.o \
-	build/X86_64Backend.o
+	build/X86_64Backend.o \
+	build/ARMBackend.o
 
 ifcc: $(OBJECTS)
 	@mkdir -p build
@@ -36,6 +37,10 @@ build/%.o: %.cpp generated/ifccParser.cpp
 
 # backend implementations in subdirectories
 build/X86_64Backend.o: backend/x86_64/X86_64Backend.cpp generated/ifccParser.cpp
+	@mkdir -p build
+	$(CC) $(CCFLAGS) -MMD -o $@ $<
+
+build/ARMBackend.o: backend/ARM/ARMBackend.cpp generated/ifccParser.cpp
 	@mkdir -p build
 	$(CC) $(CCFLAGS) -MMD -o $@ $<
 
