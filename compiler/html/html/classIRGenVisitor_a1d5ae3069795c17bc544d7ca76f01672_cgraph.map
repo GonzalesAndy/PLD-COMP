@@ -1,0 +1,16 @@
+<map id="IRGenVisitor::visitExprBitor" name="IRGenVisitor::visitExprBitor">
+<area shape="rect" id="Node000001" title="Visit a bitwise OR expression node." alt="" coords="5,125,204,153"/>
+<area shape="rect" id="Node000002" href="$classIRGenVisitor.html#a6afff5b0b301e5d6f9d7fb69e10f676b" title="Evaluate a binary operation with two operand expressions." alt="" coords="272,5,452,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="122,123,177,83,213,61,251,42,271,37,266,39,253,47,216,65,180,87,125,127"/>
+<area shape="rect" id="Node000003" href="$classIRGenVisitor.html#a2d9ab342b83508f1ee198554afe95c24" title="Get the compile&#45;time constant value of a variable." alt="" coords="267,57,456,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="166,122,254,103,250,106,168,127"/>
+<area shape="rect" id="Node000004" href="$classIRGenVisitor.html#a8386684ff79db345253177f4005e5f05" title="Check if a variable is a compile&#45;time constant." alt="" coords="520,95,699,122"/>
+<area shape="poly" id="edge6_Node000001_Node000004" title=" " alt="" coords="204,131,505,112,503,117,204,136"/>
+<area shape="rect" id="Node000005" href="$classIRGenVisitor.html#a0ddc29853571336904083a6b8a4e0c09" title="Insert a type conversion instruction if needed." alt="" coords="252,176,472,204"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="178,151,275,171,271,173,178,156"/>
+<area shape="rect" id="Node000007" href="$classIRGenVisitor.html#a99003d7487819345f94f79b601a2b3be" title="Create a constant literal." alt="" coords="260,228,464,256"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="130,151,185,182,253,213,279,224,274,223,251,218,183,187,129,156"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="457,88,507,96,502,96,457,93"/>
+<area shape="rect" id="Node000006" href="$type_8h.html#a53689a812f2f0319647b5c9d89e86f4a" title="Check if a type is a pointer type." alt="" coords="570,176,649,204"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="472,187,558,190,552,190,473,192"/>
+</map>

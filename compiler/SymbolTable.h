@@ -1,3 +1,11 @@
+/**
+ * @file SymbolTable.h
+ * @brief Symbol table management for scope handling
+ * @details Implements a scoped symbol table for managing variable declarations,
+ *          types, and IR name mappings across nested scopes (global, function, blocks).
+ * @author PLD-COMP Project
+ */
+
 #pragma once
 
 #include <map>
@@ -8,87 +16,101 @@
 #include "type.h"
 
 /**
- * Scoped symbol table.
- *
- * Stores per-variable metadata (type, used-flag, declaration order) across
- * nested lexical scopes.  Designed to be driven by a visitor:
- *
- *   table.enterScope();          // entering a function / block
- *   table.declare("x", Type::INT);
- *   table.markUsed("x");
- *   table.leaveScope();          // leaving the block
- *
- * Lookup walks from the innermost scope outward, implementing the standard
- * C scoping rules (inner declarations shadow outer ones).
+ * @class SymbolTable
+ * @brief Manages symbol declarations and scopes
+ * @details Implements a stack-based scoping mechanism for variable declarations,
+ *          type tracking, and IR name management across nested scopes.
  */
 class SymbolTable {
 public:
-    // ── Variable metadata ─────────────────────────────────────────────────────
+    /**
+     * @struct Symbol
+     * @brief Represents a declared symbol (variable or array)
+     */
     struct Symbol {
-        Type        type;
-        bool        used       = false;
-        std::string name;       
-        std::string irName;     // Unique IR name, e.g. "a_1" or "a_0"
-        int         depth;      
-        int         arraySize  = -1;  // -1 if not an array, >= 0 for array size
+        Type        type;       ///< Data type of the symbol
+        bool        used = false;  ///< Whether the symbol has been used
+        std::string name;       ///< Source name of the symbol
+        std::string irName;     ///< Generated IR name with version suffix
+        int         depth;      ///< Scope depth of the symbol
+        int         arraySize = -1;  ///< Array size if applicable, -1 otherwise
     };
     
-    // ── Scope management ─────────────────────────────────────────────────────
-
-    /** Open a new scope level (call on entering '{', if-branch, while body,
-     *  or function body). */
+    /**
+     * @brief Enter a new scope
+     * @details Pushes a new scope level onto the scope stack for nested blocks
+     */
     void enterScope();
 
     /**
-     * Close the innermost scope.  Returns the symbols that were declared in
-     * that scope (so the caller can warn on unused variables, etc.).
-     * @throws std::runtime_error if called with no open scope.
+     * @brief Leave the current scope
+     * @return Map of symbols declared in the scope being left
      */
     std::map<std::string, Symbol> leaveScope();
 
     /**
-     * Declare a new variable in the current scope.
-     * @return true if declaration succeeded, false if name already exists in
-     *         the current scope (shadowing allowed, redeclaration not).
+     * @brief Declare a variable in the current scope
+     * @param name Variable name
+     * @param t Variable type
+     * @param irName Optional IR name (auto-generated if empty)
+     * @return true if declaration successful, false if already declared
      */
     bool declare(const std::string& name, Type t, const std::string& irName = "");
 
     /**
-     * Declare a new array variable in the current scope.
-     * @return true if declaration succeeded, false if name already exists in
-     *         the current scope.
+     * @brief Declare an array in the current scope
+     * @param name Array name
+     * @param elementType Type of array elements
+     * @param size Number of elements
+     * @param irName Optional IR name (auto-generated if empty)
+     * @return true if declaration successful, false if already declared
      */
     bool declareArray(const std::string& name, Type elementType, int size, const std::string& irName = "");
 
     /**
-     * Mark a variable as used.  Silently succeeds if the variable is not
-     * declared (the frontend should ensure declarations exist).
+     * @brief Mark a symbol as used
+     * @param name Symbol name
+     * @return true if symbol found and marked, false otherwise
      */
     bool markUsed(const std::string& name);
 
     /**
-     * Check whether a variable is declared in *any* accessible scope.
+     * @brief Check if a symbol is declared in any accessible scope
+     * @param name Symbol name
+     * @return true if symbol is declared, false otherwise
      */
     bool isDeclared(const std::string& name) const;
 
     /**
-     * Check whether a variable is declared in the *current* scope.
+     * @brief Check if a symbol is declared in the current scope only
+     * @param name Symbol name
+     * @return true if symbol is declared in current scope, false otherwise
      */
     bool isDeclaredInCurrentScope(const std::string& name) const;
 
     /**
-     * Look up a variable by name, walking scopes from innermost to outermost.
-     * @throws std::runtime_error if the variable is not declared in any scope.
+     * @brief Look up a symbol in accessible scopes
+     * @param name Symbol name
+     * @return Const reference to the Symbol information
+     * @throw std::runtime_error if symbol not found
      */
     const Symbol& lookup(const std::string& name) const;
 
-    // ── Accessors ─────────────────────────────────────────────────────────────
-
-    /** Current nesting depth (0 = outermost open scope). */
+    /**
+     * @brief Get the current scope depth
+     * @return Current depth (0 for global scope)
+     */
     int currentDepth() const { return static_cast<int>(scopeStack.size()) - 1; }
 
+    /**
+     * @brief Check if symbol table is empty
+     * @return true if no scopes are active
+     */
     bool empty() const { return scopeStack.empty(); }
 
 private:
+    /**
+     * @brief Stack of scopes, with each scope containing a map of symbols
+     */
     std::vector<std::map<std::string, Symbol>> scopeStack;
 };

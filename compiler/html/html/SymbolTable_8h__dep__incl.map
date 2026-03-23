@@ -1,0 +1,23 @@
+<map id="SymbolTable.h" name="SymbolTable.h">
+<area shape="rect" id="Node000001" title="Symbol table management for scope handling." alt="" coords="318,5,434,33"/>
+<area shape="rect" id="Node000002" href="$CheckVisitor_8h.html" title="Semantic analysis visitor for the ifcc compiler." alt="" coords="162,81,278,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="332,41,249,83,246,78,337,38"/>
+<area shape="rect" id="Node000007" href="$IR_8h.html" title="Intermediate Representation (IR) definitions for the ifcc compiler." alt="" coords="353,81,399,109"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="377,47,378,82,373,79,374,51"/>
+<area shape="rect" id="Node000010" href="$SymbolTable_8cpp.html" title="Implementation of scoped symbol table management." alt="" coords="424,81,555,109"/>
+<area shape="poly" id="edge11_Node000001_Node000010" title=" " alt="" coords="409,39,472,80,466,81,408,44"/>
+<area shape="rect" id="Node000003" href="$CheckVisitor_8cpp.html" title="Implementation of semantic analysis for the ifcc compiler." alt="" coords="5,165,136,193"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="181,119,96,167,93,162,184,114"/>
+<area shape="rect" id="Node000004" href="$IRGenVisitor_8h.html" title="Intermediate representation code generator for the ifcc compiler." alt="" coords="211,165,325,193"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="236,120,263,165,258,165,234,125"/>
+<area shape="rect" id="Node000006" href="$main_8cpp.html" title="Main entry point for the ifcc compiler." alt="" coords="132,249,214,277"/>
+<area shape="poly" id="edge6_Node000002_Node000006" title=" " alt="" coords="211,121,201,157,178,250,174,247,196,156,208,125"/>
+<area shape="rect" id="Node000005" href="$IRGenVisitor_8cpp.html" title="Implementation of IR code generation visitor." alt="" coords="238,249,367,277"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="281,205,300,250,295,248,278,210"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="244,203,189,251,187,247,239,204"/>
+<area shape="poly" id="edge9_Node000007_Node000004" title=" " alt="" coords="349,117,287,167,284,162,344,119"/>
+<area shape="rect" id="Node000008" href="$IR_8cpp.html" title="Implementation of intermediate representation classes." alt="" coords="528,165,589,193"/>
+<area shape="poly" id="edge8_Node000007_Node000008" title=" " alt="" coords="414,109,517,154,535,165,530,164,515,159,413,114"/>
+<area shape="rect" id="Node000009" href="$X86__64Backend_8cpp.html" title="Implementation of x86&#45;64 code generation." alt="" coords="349,157,504,201"/>
+<area shape="poly" id="edge10_Node000007_Node000009" title=" " alt="" coords="393,120,416,157,410,155,391,124"/>
+</map>

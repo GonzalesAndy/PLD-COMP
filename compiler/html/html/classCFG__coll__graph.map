@@ -1,0 +1,11 @@
+<map id="CFG" name="CFG">
+<area shape="rect" id="Node000001" title="Control Flow Graph representing a single function." alt="" coords="77,106,125,134"/>
+<area shape="rect" id="Node000003" href="$classBasicBlock.html" title="A sequence of IR instructions with at most two successors." alt="" coords="55,216,147,244"/>
+<area shape="poly" id="edge4_Node000003_Node000001" title=" " alt="" coords="76,143,70,159,67,170,70,182,79,199,91,216,85,216,74,202,65,184,62,170,65,157,73,148"/>
+<area shape="rect" id="Node000002" href="$classBackend.html" title="Abstract base class for architecture&#45;specific code generation." alt="" coords="5,5,82,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="52,45,69,81,89,105,84,106,65,83,51,51"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="98,201,99,136,103,132,103,202"/>
+<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="163,219,171,223,174,231,166,241,148,244,147,239,163,236,168,230,167,227,162,224"/>
+<area shape="rect" id="Node000004" href="$classSymbolTable.html" title="Manages symbol declarations and scopes." alt="" coords="106,5,210,33"/>
+<area shape="poly" id="edge5_Node000001_Node000004" title=" " alt="" coords="148,45,131,83,114,107,110,104,127,81,145,50"/>
+</map>

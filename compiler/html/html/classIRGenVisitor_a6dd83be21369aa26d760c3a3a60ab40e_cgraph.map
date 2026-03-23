@@ -1,0 +1,5 @@
+<map id="IRGenVisitor::visitExprDereference" name="IRGenVisitor::visitExprDereference">
+<area shape="rect" id="Node000001" title="Visit a dereference (unary *) expression node." alt="" coords="5,5,253,33"/>
+<area shape="rect" id="Node000002" href="$type_8h.html#a293162c85d6deeceaf337fb79b6ab85e" title="Get the base type that a pointer type points to." alt="" coords="301,5,401,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="253,17,288,19,283,19,253,22"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="IRGenVisitor::getConstantValue" name="IRGenVisitor::getConstantValue">
+<area shape="rect" id="Node000001" title="Get the compile&#45;time constant value of a variable." alt="" coords="5,5,195,50"/>
+<area shape="rect" id="Node000002" href="$classIRGenVisitor.html#a8386684ff79db345253177f4005e5f05" title="Check if a variable is a compile&#45;time constant." alt="" coords="243,14,422,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="195,25,230,27,224,28,195,30"/>
+</map>

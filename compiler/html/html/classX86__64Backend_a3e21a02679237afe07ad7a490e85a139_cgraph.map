@@ -1,0 +1,5 @@
+<map id="X86_64Backend::size_suffix" name="X86_64Backend::size_suffix">
+<area shape="rect" id="Node000001" title="Get the assembly instruction suffix for a type." alt="" coords="5,5,164,50"/>
+<area shape="rect" id="Node000002" href="$type_8h.html#a53689a812f2f0319647b5c9d89e86f4a" title="Check if a type is a pointer type." alt="" coords="212,14,290,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="164,25,198,27,193,28,164,30"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="CFG::IR_reg_to_asm" name="CFG::IR_reg_to_asm">
+<area shape="rect" id="Node000001" title="Convert an IR name to assembly addressing syntax." alt="" coords="5,5,158,33"/>
+<area shape="rect" id="Node000002" href="$type_8h.html#a7d572a39c6d394c4846527a0345cbfca" title="Get the size in bytes of a given type." alt="" coords="206,5,268,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="158,17,193,19,188,19,158,22"/>
+</map>

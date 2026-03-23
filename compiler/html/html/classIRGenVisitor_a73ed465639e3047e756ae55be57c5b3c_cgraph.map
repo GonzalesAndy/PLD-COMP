@@ -1,0 +1,12 @@
+<map id="IRGenVisitor::visitDeclarator" name="IRGenVisitor::visitDeclarator">
+<area shape="rect" id="Node000001" title="Visit a declarator node." alt="" coords="5,81,212,109"/>
+<area shape="rect" id="Node000002" href="$IRGenVisitor_8cpp.html#a3fe4101b97aa1081aad25171e4bfaee2" title=" " alt="" coords="298,29,442,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="181,78,285,59,280,62,183,83"/>
+<area shape="rect" id="Node000003" href="$classIRGenVisitor.html#a0ddc29853571336904083a6b8a4e0c09" title="Insert a type conversion instruction if needed." alt="" coords="260,81,480,109"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="212,93,247,95,242,96,212,98"/>
+<area shape="rect" id="Node000005" href="$type_8h.html#a53a0f1b4ffe4528f5b46e1eca153421b" title="Get the pointer&#45;to version of a base type." alt="" coords="329,133,410,161"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="182,107,316,135,311,137,182,112"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="335,28,330,20,335,11,348,5,370,3,393,5,407,14,402,14,392,10,370,8,349,10,338,15,336,20,341,30"/>
+<area shape="rect" id="Node000004" href="$type_8h.html#a53689a812f2f0319647b5c9d89e86f4a" title="Check if a type is a pointer type." alt="" coords="528,81,606,109"/>
+<area shape="poly" id="edge4_Node000003_Node000004" title=" " alt="" coords="480,93,515,95,510,95,481,98"/>
+</map>

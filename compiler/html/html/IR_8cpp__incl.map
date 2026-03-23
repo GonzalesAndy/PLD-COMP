@@ -1,0 +1,30 @@
+<map id="IR.cpp" name="IR.cpp">
+<area shape="rect" id="Node000001" title="Implementation of intermediate representation classes." alt="" coords="191,5,252,33"/>
+<area shape="rect" id="Node000002" href="$IR_8h.html" title="Intermediate Representation (IR) definitions for the ifcc compiler." alt="" coords="199,81,245,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="223,31,224,66,219,65,221,36"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="44,232,106,260"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="196,97,159,100,112,108,65,126,45,140,28,158,23,173,26,189,36,205,50,221,45,222,32,208,21,191,17,173,24,155,41,136,63,122,110,103,159,94,200,94"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="106,308,164,336"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="197,102,97,122,47,139,29,148,17,158,10,176,8,202,13,231,25,259,39,274,55,287,94,307,89,309,53,292,35,278,21,261,8,232,3,202,5,175,13,155,26,144,45,134,96,117,200,97"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="479,232,530,260"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="245,95,285,100,336,110,390,128,441,155,472,185,494,220,489,218,468,188,438,159,388,133,335,115,285,105,246,100"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="130,232,209,260"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="220,107,199,185,185,220,180,217,194,183,217,111"/>
+<area shape="rect" id="Node000007" href="$type_8h.html" title="Type system definitions for the ifcc compiler." alt="" coords="233,232,296,260"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="227,107,243,156,260,218,255,217,238,157,225,112"/>
+<area shape="rect" id="Node000008" href="$SymbolTable_8h.html" title="Symbol table management for scope handling." alt="" coords="310,157,427,184"/>
+<area shape="poly" id="edge8_Node000002_Node000008" title=" " alt="" coords="246,105,332,149,326,150,245,111"/>
+<area shape="rect" id="Node000010" href="$Backend_8h.html" title="Abstract backend interface for code generation." alt="" coords="38,157,184,184"/>
+<area shape="poly" id="edge14_Node000002_Node000010" title=" " alt="" coords="200,111,145,150,141,146,204,107"/>
+<area shape="poly" id="edge7_Node000007_Node000004" title=" " alt="" coords="244,260,172,303,170,298,239,261"/>
+<area shape="poly" id="edge11_Node000008_Node000003" title=" " alt="" coords="310,188,122,234,121,229,311,182"/>
+<area shape="poly" id="edge10_Node000008_Node000004" title=" " alt="" coords="386,182,403,199,418,219,425,240,424,251,419,262,402,275,378,286,315,303,243,314,180,320,179,315,243,309,313,298,376,281,399,270,414,258,419,250,420,241,413,222,399,203,384,188"/>
+<area shape="poly" id="edge9_Node000008_Node000005" title=" " alt="" coords="393,182,470,225,464,225,392,188"/>
+<area shape="poly" id="edge13_Node000008_Node000007" title=" " alt="" coords="352,184,296,226,294,221,347,186"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="319,232,404,260"/>
+<area shape="poly" id="edge12_Node000008_Node000009" title=" " alt="" coords="369,183,367,218,362,215,366,187"/>
+<area shape="poly" id="edge16_Node000010_Node000003" title=" " alt="" coords="106,183,91,219,86,217,103,187"/>
+<area shape="poly" id="edge15_Node000010_Node000004" title=" " alt="" coords="83,187,63,201,43,219,32,238,31,248,35,259,46,274,60,286,94,306,89,308,57,290,42,277,30,261,26,249,27,237,39,215,60,197,86,183"/>
+<area shape="poly" id="edge17_Node000010_Node000006" title=" " alt="" coords="122,182,153,220,147,220,121,187"/>
+<area shape="poly" id="edge18_Node000010_Node000007" title=" " alt="" coords="139,182,226,224,221,227,138,188"/>
+</map>

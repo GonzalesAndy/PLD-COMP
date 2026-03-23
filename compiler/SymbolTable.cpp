@@ -1,3 +1,11 @@
+/**
+ * @file SymbolTable.cpp
+ * @brief Implementation of scoped symbol table management
+ * @details Implements symbol declaration, scope management, and variable lookup
+ *          with support for nested scopes and type tracking.
+ * @author PLD-COMP Project
+ */
+
 #include "SymbolTable.h"
 
 void SymbolTable::enterScope() {
@@ -19,7 +27,7 @@ bool SymbolTable::declare(const std::string& name, Type t, const std::string& ir
     }
     auto& currentScope = scopeStack.back();
     if (currentScope.find(name) != currentScope.end()) {
-        return false; // Already declared in current scope
+        return false; 
     }
     
     Symbol sym;
@@ -28,7 +36,7 @@ bool SymbolTable::declare(const std::string& name, Type t, const std::string& ir
     sym.irName = irName.empty() ? name : irName;
     sym.depth = currentDepth();
     sym.used = false;
-    sym.arraySize = -1;  // Not an array
+    sym.arraySize = -1;  
     
     currentScope[name] = sym;
     return true;
@@ -40,7 +48,7 @@ bool SymbolTable::declareArray(const std::string& name, Type elementType, int si
     }
     auto& currentScope = scopeStack.back();
     if (currentScope.find(name) != currentScope.end()) {
-        return false; // Already declared in current scope
+        return false; 
     }
     
     Symbol sym;
@@ -49,7 +57,7 @@ bool SymbolTable::declareArray(const std::string& name, Type elementType, int si
     sym.irName = irName.empty() ? name : irName;
     sym.depth = currentDepth();
     sym.used = false;
-    sym.arraySize = size;  // This is an array
+    sym.arraySize = size;  
     
     currentScope[name] = sym;
     return true;

@@ -1,0 +1,11 @@
+<map id="CFG::CFG" name="CFG::CFG">
+<area shape="rect" id="Node000001" title="Constructor for a control flow graph." alt="" coords="5,65,89,93"/>
+<area shape="rect" id="Node000002" href="$classCFG.html#aad1ed5a4e961c34bf396b1baae2daf52" title="Add a basic block to this CFG." alt="" coords="168,5,271,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="82,62,136,42,157,37,153,40,138,47,85,67"/>
+<area shape="rect" id="Node000003" href="$classCFG.html#a6fdaeb0d740d433e3984bb43eaf77457" title="Add a variable to the local symbol table." alt="" coords="142,57,297,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="88,77,128,78,124,80,90,82"/>
+<area shape="rect" id="Node000005" href="$classCFG.html#ac6969c12ccfb3e4bcc7c645648abb30f" title="Get the IR name of a variable given its source name." alt="" coords="137,125,302,153"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="84,91,138,111,158,120,152,120,136,116,83,96"/>
+<area shape="rect" id="Node000004" href="$type_8h.html#a7d572a39c6d394c4846527a0345cbfca" title="Get the size in bytes of a given type." alt="" coords="350,65,412,93"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="297,77,337,79,331,80,298,82"/>
+</map>
