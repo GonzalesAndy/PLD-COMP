@@ -291,9 +291,11 @@ antlrcpp::Any IRGenVisitor::visitWhile_stmt(ifccParser::While_stmtContext *ctx)
 
     // Body block.
     cfg->current_bb = body_bb;
-    loopStack.push({cond_bb, afterwhile_bb});
+    continueTargetStack.push(cond_bb);
+    breakTargetStack.push(afterwhile_bb);
     visit(ctx->stmt());
-    loopStack.pop();
+    breakTargetStack.pop();
+    continueTargetStack.pop();
 
     // Jump back to condition check.
     cfg->current_bb->exit_true  = cond_bb;
@@ -320,9 +322,11 @@ antlrcpp::Any IRGenVisitor::visitDo_while_stmt(ifccParser::Do_while_stmtContext 
 
     // Body block.
     cfg->current_bb = body_bb;
-    loopStack.push({cond_bb, after_bb});
+    continueTargetStack.push(cond_bb);
+    breakTargetStack.push(after_bb);
     visit(ctx->stmt());
-    loopStack.pop();
+    breakTargetStack.pop();
+    continueTargetStack.pop();
 
     // Jump to condition check.
     cfg->current_bb->exit_true  = cond_bb;
@@ -378,9 +382,11 @@ antlrcpp::Any IRGenVisitor::visitFor_loop_stmt(ifccParser::For_loop_stmtContext 
 
     // 3. Body block
     cfg->current_bb = body_bb;
-    loopStack.push({step_bb, after_bb});
+    continueTargetStack.push(step_bb);
+    breakTargetStack.push(after_bb);
     visit(ctx->stmt());
-    loopStack.pop();
+    breakTargetStack.pop();
+    continueTargetStack.pop();
 
     // Jump to step.
     cfg->current_bb->exit_true  = step_bb;
@@ -397,9 +403,97 @@ antlrcpp::Any IRGenVisitor::visitFor_loop_stmt(ifccParser::For_loop_stmtContext 
     return 0;
 }
 
+antlrcpp::Any IRGenVisitor::visitSwitch_stmt(ifccParser::Switch_stmtContext *ctx)
+{
+    std::string switchVar = VISIT_STR(ctx->expr());
+    if (!switchVar.empty() && switchVar[0] == '#') {
+        std::string tmp = cfg->create_new_tempvar(Type::INT);
+        cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {tmp, switchVar});
+        switchVar = tmp;
+    }
+
+    BasicBlock* afterSwitch = new BasicBlock(cfg, cfg->new_BB_name());
+    cfg->add_bb(afterSwitch);
+
+    const auto& items = ctx->switch_item();
+    std::vector<BasicBlock*> itemBlocks;
+    itemBlocks.reserve(items.size());
+    for (size_t i = 0; i < items.size(); ++i) {
+        BasicBlock* bb = new BasicBlock(cfg, cfg->new_BB_name());
+        cfg->add_bb(bb);
+        itemBlocks.push_back(bb);
+    }
+
+    std::vector<size_t> caseIndices;
+    int defaultIndex = -1;
+    for (size_t i = 0; i < items.size(); ++i) {
+        if (items[i]->case_label()->expr() == nullptr) {
+            defaultIndex = static_cast<int>(i);
+        } else {
+            caseIndices.push_back(i);
+        }
+    }
+
+    BasicBlock* defaultTarget = (defaultIndex >= 0) ? itemBlocks[defaultIndex] : afterSwitch;
+
+    if (caseIndices.empty()) {
+        cfg->current_bb->exit_true = defaultTarget;
+        cfg->current_bb->exit_false = nullptr;
+    } else {
+        std::vector<BasicBlock*> compareBlocks;
+        compareBlocks.reserve(caseIndices.size());
+        for (size_t i = 0; i < caseIndices.size(); ++i) {
+            BasicBlock* cmp = new BasicBlock(cfg, cfg->new_BB_name());
+            cfg->add_bb(cmp);
+            compareBlocks.push_back(cmp);
+        }
+
+        cfg->current_bb->exit_true = compareBlocks[0];
+        cfg->current_bb->exit_false = nullptr;
+
+        for (size_t i = 0; i < caseIndices.size(); ++i) {
+            size_t itemIdx = caseIndices[i];
+            auto* caseExpr = items[itemIdx]->case_label()->expr();
+            int caseValue = evaluateConstExpr(caseExpr);
+
+            cfg->current_bb = compareBlocks[i];
+
+            std::string caseConst = cfg->create_new_tempvar(Type::INT);
+            cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {caseConst, "#" + std::to_string(caseValue)});
+
+            std::string cmpResult = cfg->create_new_tempvar(Type::INT);
+            cfg->current_bb->add_IRInstr(Operation::cmp_eq, Type::INT, {cmpResult, switchVar, caseConst});
+
+            cfg->current_bb->test_var_name = cmpResult;
+            cfg->current_bb->exit_true = itemBlocks[itemIdx];
+            cfg->current_bb->exit_false = (i + 1 < caseIndices.size()) ? compareBlocks[i + 1] : defaultTarget;
+        }
+    }
+
+    breakTargetStack.push(afterSwitch);
+
+    for (size_t i = 0; i < items.size(); ++i) {
+        cfg->current_bb = itemBlocks[i];
+        for (auto* stmt : items[i]->stmt()) {
+            visit(stmt);
+        }
+
+        if (cfg->current_bb->exit_true == nullptr && cfg->current_bb->exit_false == nullptr) {
+            BasicBlock* fallthrough = (i + 1 < items.size()) ? itemBlocks[i + 1] : afterSwitch;
+            cfg->current_bb->exit_true = fallthrough;
+            cfg->current_bb->exit_false = nullptr;
+        }
+    }
+
+    breakTargetStack.pop();
+
+    cfg->current_bb = afterSwitch;
+    return 0;
+}
+
 antlrcpp::Any IRGenVisitor::visitBreak_stmt(ifccParser::Break_stmtContext *ctx)
 {
-    BasicBlock* break_target = loopStack.top().second;
+    BasicBlock* break_target = breakTargetStack.top();
 
     cfg->current_bb->exit_true  = break_target;
     cfg->current_bb->exit_false = nullptr;
@@ -413,7 +507,7 @@ antlrcpp::Any IRGenVisitor::visitBreak_stmt(ifccParser::Break_stmtContext *ctx)
 
 antlrcpp::Any IRGenVisitor::visitContinue_stmt(ifccParser::Continue_stmtContext *ctx)
 {
-    BasicBlock* continue_target = loopStack.top().first;
+    BasicBlock* continue_target = continueTargetStack.top();
 
     cfg->current_bb->exit_true  = continue_target;
     cfg->current_bb->exit_false = nullptr;

@@ -22,6 +22,7 @@ stmt : deref_assign_stmt
      | incr_decr_stmt
      | decl
      | array_decl
+     | switch_stmt
      | condition_stmt
      | while_stmt
      | return_stmt
@@ -41,6 +42,11 @@ deref_assign_stmt : '*' expr '=' expr ';' ;
 while_stmt : 'while' '(' expr ')' stmt ;
 do_while_stmt : 'do' stmt 'while' '(' expr ')' ';' ;
 for_loop_stmt : 'for' '(' expr ';' expr ';' expr ')' stmt ;
+switch_stmt : 'switch' '(' expr ')' '{' switch_item* '}' ;
+switch_item : case_label stmt* ;
+case_label : 'case' expr ':'
+           | 'default' ':'
+           ;
 break_stmt : 'break' ';' ;
 continue_stmt : 'continue' ';' ;
 condition_stmt : 'if' '(' expr ')' stmt ('else' stmt)? ;

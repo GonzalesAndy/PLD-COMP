@@ -1,5 +1,6 @@
 #include "CheckVisitor.h"
 #include <iostream>
+#include <set>
 
 // helper : parse type from type context
 static Type parseType(ifccParser::TypeContext* typeCtx)
@@ -34,6 +35,75 @@ static Type parseReturnType(ifccParser::Return_typeContext* retCtx)
         return Type::VOID;
     }
     return parseType(retCtx->type());
+}
+
+static bool isConstantExprForCase(ifccParser::ExprContext* ctx)
+{
+    if (dynamic_cast<ifccParser::ExprConstContext*>(ctx) != nullptr) {
+        return true;
+    }
+    if (dynamic_cast<ifccParser::ExprCharContext*>(ctx) != nullptr) {
+        return true;
+    }
+    if (auto* paren = dynamic_cast<ifccParser::ExprParenContext*>(ctx)) {
+        return isConstantExprForCase(paren->expr());
+    }
+    if (auto* unaryMinus = dynamic_cast<ifccParser::ExprUnaryMinusContext*>(ctx)) {
+        return isConstantExprForCase(unaryMinus->expr());
+    }
+    if (auto* unaryNot = dynamic_cast<ifccParser::ExprNotContext*>(ctx)) {
+        return isConstantExprForCase(unaryNot->expr());
+    }
+    if (auto* addsub = dynamic_cast<ifccParser::ExprAddSubContext*>(ctx)) {
+        return isConstantExprForCase(addsub->expr(0)) && isConstantExprForCase(addsub->expr(1));
+    }
+    if (auto* muldiv = dynamic_cast<ifccParser::ExprMulDivModContext*>(ctx)) {
+        return isConstantExprForCase(muldiv->expr(0)) && isConstantExprForCase(muldiv->expr(1));
+    }
+    return false;
+}
+
+static int evalConstantExprForCase(ifccParser::ExprContext* ctx)
+{
+    if (auto* c = dynamic_cast<ifccParser::ExprConstContext*>(ctx)) {
+        std::string txt = c->CONST()->getText();
+        if (txt.find('.') != std::string::npos || txt.find('e') != std::string::npos || txt.find('E') != std::string::npos) {
+            return static_cast<int>(std::stod(txt));
+        }
+        return std::stoi(txt);
+    }
+    if (auto* ch = dynamic_cast<ifccParser::ExprCharContext*>(ctx)) {
+        std::string txt = ch->CHAR()->getText();
+        if (txt.size() == 3) return txt[1];
+        if (txt == "'\\n'") return '\n';
+        if (txt == "'\\t'") return '\t';
+        if (txt == "'\\r'") return '\r';
+        if (txt == "'\\\\'") return '\\';
+        if (txt == "'\\\''") return '\'';
+        return 0;
+    }
+    if (auto* paren = dynamic_cast<ifccParser::ExprParenContext*>(ctx)) {
+        return evalConstantExprForCase(paren->expr());
+    }
+    if (auto* unaryMinus = dynamic_cast<ifccParser::ExprUnaryMinusContext*>(ctx)) {
+        return -evalConstantExprForCase(unaryMinus->expr());
+    }
+    if (auto* unaryNot = dynamic_cast<ifccParser::ExprNotContext*>(ctx)) {
+        return !evalConstantExprForCase(unaryNot->expr());
+    }
+    if (auto* addsub = dynamic_cast<ifccParser::ExprAddSubContext*>(ctx)) {
+        int l = evalConstantExprForCase(addsub->expr(0));
+        int r = evalConstantExprForCase(addsub->expr(1));
+        return addsub->op->getText() == "+" ? l + r : l - r;
+    }
+    if (auto* muldiv = dynamic_cast<ifccParser::ExprMulDivModContext*>(ctx)) {
+        int l = evalConstantExprForCase(muldiv->expr(0));
+        int r = evalConstantExprForCase(muldiv->expr(1));
+        if (muldiv->op->getText() == "*") return l * r;
+        if (muldiv->op->getText() == "/") return l / r;
+        return l % r;
+    }
+    throw std::runtime_error("non constant case label");
 }
 
 antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
@@ -355,10 +425,59 @@ antlrcpp::Any CheckVisitor::visitFor_loop_stmt(ifccParser::For_loop_stmtContext 
     return 0;
 }
 
+antlrcpp::Any CheckVisitor::visitSwitch_stmt(ifccParser::Switch_stmtContext *ctx)
+{
+    Type switchExprType = std::any_cast<Type>(visit(ctx->expr()));
+    if (!isIntegerType(switchExprType)) {
+        std::cerr << "error: switch expression must have an integer type\n";
+        error = true;
+    }
+
+    switchDepth++;
+
+    bool sawDefault = false;
+    std::set<int> seenCaseValues;
+
+    for (auto* item : ctx->switch_item()) {
+        auto* label = item->case_label();
+        if (label->expr() == nullptr) {
+            if (sawDefault) {
+                std::cerr << "error: multiple default labels in switch\n";
+                error = true;
+            }
+            sawDefault = true;
+        } else {
+            Type caseType = std::any_cast<Type>(visit(label->expr()));
+            if (!isIntegerType(caseType)) {
+                std::cerr << "error: case label must have an integer type\n";
+                error = true;
+            }
+            if (!isConstantExprForCase(label->expr())) {
+                std::cerr << "error: case label must be a constant expression\n";
+                error = true;
+            } else {
+                int caseVal = evalConstantExprForCase(label->expr());
+                if (seenCaseValues.find(caseVal) != seenCaseValues.end()) {
+                    std::cerr << "error: duplicate case label value " << caseVal << "\n";
+                    error = true;
+                }
+                seenCaseValues.insert(caseVal);
+            }
+        }
+
+        for (auto* stmt : item->stmt()) {
+            visit(stmt);
+        }
+    }
+
+    switchDepth--;
+    return 0;
+}
+
 antlrcpp::Any CheckVisitor::visitBreak_stmt(ifccParser::Break_stmtContext *ctx)
 {
-    if (loopDepth == 0) {
-        std::cerr << "error: 'break' statement outside of loop\n";
+    if (loopDepth == 0 && switchDepth == 0) {
+        std::cerr << "error: 'break' statement outside of loop or switch\n";
         error = true;
     }
     return 0;
