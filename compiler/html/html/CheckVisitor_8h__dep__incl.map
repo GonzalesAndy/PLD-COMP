@@ -1,0 +1,12 @@
+<map id="CheckVisitor.h" name="CheckVisitor.h">
+<area shape="rect" id="Node000001" title="Semantic analysis visitor for the ifcc compiler." alt="" coords="160,5,275,33"/>
+<area shape="rect" id="Node000002" href="$CheckVisitor_8cpp.html" title="Implementation of semantic analysis for the ifcc compiler." alt="" coords="5,81,136,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="176,42,98,83,95,78,179,38"/>
+<area shape="rect" id="Node000003" href="$IRGenVisitor_8h.html" title="Intermediate representation code generator for the ifcc compiler." alt="" coords="160,81,274,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="219,47,220,82,215,79,216,51"/>
+<area shape="rect" id="Node000005" href="$main_8cpp.html" title="Main entry point for the ifcc compiler." alt="" coords="271,157,352,184"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="250,40,271,58,289,80,306,120,313,158,308,155,301,122,284,82,268,62,249,45"/>
+<area shape="rect" id="Node000004" href="$IRGenVisitor_8cpp.html" title="Implementation of IR code generation visitor." alt="" coords="118,157,247,184"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="207,122,191,158,187,154,202,124"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="247,116,298,156,292,156,245,121"/>
+</map>

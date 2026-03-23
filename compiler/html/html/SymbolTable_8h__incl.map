@@ -1,0 +1,14 @@
+<map id="SymbolTable.h" name="SymbolTable.h">
+<area shape="rect" id="Node000001" title="Symbol table management for scope handling." alt="" coords="103,5,219,33"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,81,56,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="137,36,68,75,65,71,139,31"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="195,157,253,184"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="149,31,135,50,123,69,117,89,121,108,132,123,147,135,183,156,177,156,144,140,129,126,116,110,111,88,118,67,131,47,145,35"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="130,81,192,109"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="163,31,164,66,159,64,160,36"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="216,81,301,109"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="179,31,232,71,227,72,178,36"/>
+<area shape="rect" id="Node000006" href="$type_8h.html" title="Type system definitions for the ifcc compiler." alt="" coords="325,81,387,109"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="196,31,313,75,308,78,196,36"/>
+<area shape="poly" id="edge6_Node000006_Node000003" title=" " alt="" coords="335,109,262,151,260,146,330,110"/>
+</map>

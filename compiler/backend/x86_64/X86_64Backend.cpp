@@ -1,11 +1,17 @@
+/**
+ * @file X86_64Backend.cpp
+ * @brief Implementation of x86-64 code generation
+ * @details Implements x86-64 architecture-specific assembly code emission,
+ *          instruction selection, register management, and ABI compliance.
+ * @author PLD-COMP Project
+ */
+
 #include "X86_64Backend.h"
-#include "../../IR.h"   // for CFG::IR_reg_to_asm
+#include "../../IR.h"   
 #include <unordered_map>
 #include <cstring>
 #include <cstdint>
 
-
-// Helpers
 std::string X86_64Backend::var_to_addr(int index, int size) const
 {
     return "-" + std::to_string(index) + "(%rbp)";
@@ -14,8 +20,8 @@ std::string X86_64Backend::var_to_addr(int index, int size) const
 std::string X86_64Backend::loc(const std::string& param, CFG* cfg) const
 {
     if (!param.empty() && param[0] == '#')
-        return "$" + param.substr(1);   // immediate: #42 → $42
-    return cfg->IR_reg_to_asm(param);   // variable / temp -> stack address
+        return "$" + param.substr(1);   
+    return cfg->IR_reg_to_asm(param);   
 }
 
 std::string X86_64Backend::size_suffix(Type t) const
@@ -25,7 +31,7 @@ std::string X86_64Backend::size_suffix(Type t) const
 
 std::string X86_64Backend::get_register(const std::string& base_name, Type t) const
 {
-    // Mapping des registres 32→64 bits
+    
     static const std::unordered_map<std::string, std::string> reg_map = {
         {"eax", "rax"}, {"ebx", "rbx"}, {"ecx", "rcx"}, {"edx", "rdx"},
         {"esi", "rsi"}, {"edi", "rdi"}, {"ebp", "rbp"}, {"esp", "rsp"},
@@ -52,7 +58,7 @@ void X86_64Backend::emit_instr(Operation op, Type t,
             if (t == Type::DOUBLE) {
                 double dval = std::stod(params[1].substr(1));
                 uint64_t ival;
-                std::memcpy(&ival, &dval, sizeof(ival)); // Copie bit-à-bit du double dans un int
+                std::memcpy(&ival, &dval, sizeof(ival)); 
                 o << "    movabsq $" << ival << ", %rax\n"; 
                 o << "    movq %rax, %xmm0\n";
                 o << "    movsd %xmm0, " << L(0) << "\n";
@@ -84,10 +90,10 @@ void X86_64Backend::emit_instr(Operation op, Type t,
         case Operation::neg:
             if (t == Type::DOUBLE) {
                 o << "    movsd " << L(1) << ", %xmm0\n";
-                // Masque pour inverser le bit de signe (0x8000000000000000)
+                
                 o << "    movabsq $9223372036854775808, %rax\n";
                 o << "    movq %rax, %xmm1\n";
-                // XOR bit à bit flottant pour inversion
+                
                 o << "    xorpd %xmm1, %xmm0\n";
                 o << "    movsd %xmm0, " << L(0) << "\n";
             } else {
@@ -157,7 +163,7 @@ void X86_64Backend::emit_instr(Operation op, Type t,
                 o << "    movl " << L(1) << ", %eax\n";
                 o << "    movl " << L(2) << ", %ecx\n";
                 o << "    cltd\n";
-                o << "    idivl %ecx\n";         // quotient %eax
+                o << "    idivl %ecx\n";         
                 o << "    movl %eax, "  << L(0) << "\n";
             }
             break;
@@ -166,7 +172,7 @@ void X86_64Backend::emit_instr(Operation op, Type t,
             o << "    movl " << L(1) << ", %eax\n";
             o << "    movl " << L(2) << ", %ecx\n";
             o << "    cltd\n";
-            o << "    idivl %ecx\n";         // remainder %edx
+            o << "    idivl %ecx\n";         
             o << "    movl %edx, "  << L(0) << "\n";
             break;
 
@@ -381,7 +387,7 @@ void X86_64Backend::emit_instr(Operation op, Type t,
                 "%xmm0", "%xmm1", "%xmm2", "%xmm3", "%xmm4", "%xmm5", "%xmm6", "%xmm7"
             };
 
-            int i = std::stoi(params[1].substr(1));   // "#i" → i
+            int i = std::stoi(params[1].substr(1));   
             if (t == Type::DOUBLE) {
                 o << "    movsd " << flt_regs[i] << ", " << L(0) << "\n";
             } else {
@@ -432,15 +438,14 @@ void X86_64Backend::emit_instr(Operation op, Type t,
             break;
 
         case Operation::array_read: {
-            // params: {dest, array_base, index}
-            // Compute address: array_base + index * sizeof(element)
+            
             int elemSize = sizeOf(t);
-            o << "    movl " << L(2) << ", %ecx\n";      // Load index into ecx
+            o << "    movl " << L(2) << ", %ecx\n";      
             if (elemSize > 1) {
-                o << "    imull $" << elemSize << ", %ecx\n"; // Multiply by element size
+                o << "    imull $" << elemSize << ", %ecx\n"; 
             }
-            o << "    movslq %ecx, %rcx\n";              // Convert to 64-bit signed offset
-            o << "    leaq " << L(1) << ", %rax\n";      // Load array base address using leaq
+            o << "    movslq %ecx, %rcx\n";              
+            o << "    leaq " << L(1) << ", %rax\n";      
             if (t == Type::CHAR) {
                 o << "    movzbl (%rax,%rcx,1), %ecx\n";
                 o << "    movl %ecx, " << L(0) << "\n";
@@ -458,15 +463,14 @@ void X86_64Backend::emit_instr(Operation op, Type t,
         }
 
         case Operation::array_write: {
-            // params: {array_base, index, value}
-            // Compute address: array_base + index * sizeof(element)
+            
             int elemSize = sizeOf(t);
-            o << "    movl " << L(1) << ", %ecx\n";      // Load index into ecx
+            o << "    movl " << L(1) << ", %ecx\n";      
             if (elemSize > 1) {
-                o << "    imull $" << elemSize << ", %ecx\n"; // Multiply by element size
+                o << "    imull $" << elemSize << ", %ecx\n"; 
             }
-            o << "    movslq %ecx, %rcx\n";              // Convert to 64-bit signed offset
-            o << "    leaq " << L(0) << ", %rax\n";      // Load array base address using leaq
+            o << "    movslq %ecx, %rcx\n";              
+            o << "    leaq " << L(0) << ", %rax\n";      
             if (t == Type::CHAR) {
                 o << "    movzbl " << L(2) << ", %edx\n";
                 o << "    movb %dl, (%rax,%rcx,1)\n";
@@ -563,7 +567,7 @@ void X86_64Backend::emit_global_decl(const std::string& name, Type t, int value,
         std::memcpy(&ival, &dval, sizeof(ival));
         o << "    .quad " << ival << "\n";
     } else {
-        o << "    .quad " << value << "\n"; // PTR
+        o << "    .quad " << value << "\n"; 
     }
     o << "    .text\n";
 }

@@ -1,0 +1,20 @@
+<map id="IRGenVisitor" name="IRGenVisitor">
+<area shape="rect" id="Node000001" title="Visitor class for generating intermediate representation code." alt="" coords="248,216,350,244"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,124,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="59,46,60,91,65,113,75,132,91,152,111,168,156,194,204,210,250,223,245,223,203,216,154,199,108,172,88,155,70,135,60,114,55,91,58,51"/>
+<area shape="rect" id="Node000004" href="$classCheckVisitor.html" title="Visitor class implementing semantic analysis for the ifcc compiler." alt="" coords="85,106,188,134"/>
+<area shape="poly" id="edge4_Node000004_Node000002" title=" " alt="" coords="77,44,101,80,124,105,119,106,97,84,77,50"/>
+<area shape="rect" id="Node000003" href="$classBackend.html" title="Abstract base class for architecture&#45;specific code generation." alt="" coords="330,5,407,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="362,47,306,217,301,215,357,49"/>
+<area shape="rect" id="Node000006" href="$classCFG.html" title="Control Flow Graph representing a single function." alt="" coords="426,106,474,134"/>
+<area shape="poly" id="edge7_Node000006_Node000003" title=" " alt="" coords="390,42,442,106,436,105,388,47"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="169,140,282,215,277,217,167,145"/>
+<area shape="rect" id="Node000005" href="$classSymbolTable.html" title="Manages symbol declarations and scopes." alt="" coords="182,5,286,33"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="165,31,146,42,129,59,124,69,124,81,132,106,127,105,119,82,119,68,124,55,143,38,169,28"/>
+<area shape="poly" id="edge11_Node000006_Node000005" title=" " alt="" coords="256,42,279,62,305,80,332,91,355,95,408,103,428,111,422,111,407,109,354,100,330,96,303,84,276,67,255,47"/>
+<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="422,142,319,218,316,214,417,143"/>
+<area shape="rect" id="Node000007" href="$classBasicBlock.html" title="A sequence of IR instructions with at most two successors." alt="" coords="430,216,523,244"/>
+<area shape="poly" id="edge10_Node000007_Node000006" title=" " alt="" coords="444,147,443,166,446,182,454,199,466,217,461,215,450,202,441,183,438,166,440,151"/>
+<area shape="poly" id="edge8_Node000006_Node000007" title=" " alt="" coords="478,199,478,180,474,159,461,137,464,132,479,157,483,179,483,203"/>
+<area shape="poly" id="edge9_Node000007_Node000007" title=" " alt="" coords="539,219,546,223,549,231,541,241,523,244,523,239,539,236,544,230,542,227,538,224"/>
+</map>

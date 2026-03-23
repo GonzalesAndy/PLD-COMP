@@ -1,3 +1,15 @@
+/**
+ * @file main.cpp
+ * @brief Main entry point for the ifcc compiler
+ * @details Implements the compiler pipeline:
+ *          1. Lexical analysis using ANTLR lexer
+ *          2. Syntax analysis using ANTLR parser
+ *          3. Semantic analysis via CheckVisitor
+ *          4. Intermediate representation generation via IRGenVisitor
+ *          5. Code generation for x86-64 architecture
+ * @author PLD-COMP Project
+ */
+
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -15,6 +27,15 @@
 using namespace antlr4;
 using namespace std;
 
+/**
+ * @brief Main function - compiler pipeline orchestrator
+ * @param argn Argument count
+ * @param argv Argument vector containing the input file path
+ * @return Exit code: 0 on success, 1 on error
+ * @details Usage: ifcc path/to/file.c
+ *          Reads a C source file, parses it, performs semantic checks,
+ *          generates intermediate representation, and outputs x86-64 assembly.
+ */
 int main(int argn, const char **argv)
 {
   stringstream in;
@@ -50,15 +71,12 @@ int main(int argn, const char **argv)
       exit(1);
   }
 
-  
-  // Passe 1 : vérifications sémantiques
   CheckVisitor check;
   check.visit(tree);
   if (check.hasError()) {
       exit(1);
   }
 
-  // Passe 2 : génération de code via IR
   X86_64Backend backend;
   IRGenVisitor irGen(&backend, check);
   irGen.visit(tree);

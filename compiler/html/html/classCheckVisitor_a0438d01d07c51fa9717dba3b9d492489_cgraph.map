@@ -1,0 +1,7 @@
+<map id="CheckVisitor::visitExprDereference" name="CheckVisitor::visitExprDereference">
+<area shape="rect" id="Node000001" title="Visit a dereference (unary *) expression node." alt="" coords="5,32,254,60"/>
+<area shape="rect" id="Node000002" href="$type_8h.html#a53689a812f2f0319647b5c9d89e86f4a" title="Check if a type is a pointer type." alt="" coords="313,5,391,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="249,29,300,25,295,26,250,34"/>
+<area shape="rect" id="Node000003" href="$type_8h.html#a293162c85d6deeceaf337fb79b6ab85e" title="Get the base type that a pointer type points to." alt="" coords="302,57,402,85"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="254,57,289,64,284,64,254,63"/>
+</map>

@@ -1,0 +1,39 @@
+var indexSectionsWithContent =
+{
+  0: "abcdefghilmnoprstuvx~",
+  1: "bcfisx",
+  2: "bcimstx",
+  3: "abcdeghilmnpstv~",
+  4: "abcdefgilnoprstu",
+  5: "o",
+  6: "ot",
+  7: "abcdilmnprsv",
+  8: "v"
+};
+
+var indexSectionNames =
+{
+  0: "all",
+  1: "classes",
+  2: "files",
+  3: "functions",
+  4: "variables",
+  5: "typedefs",
+  6: "enums",
+  7: "enumvalues",
+  8: "defines"
+};
+
+var indexSectionLabels =
+{
+  0: "All",
+  1: "Data Structures",
+  2: "Files",
+  3: "Functions",
+  4: "Variables",
+  5: "Typedefs",
+  6: "Enumerations",
+  7: "Enumerator",
+  8: "Macros"
+};
+

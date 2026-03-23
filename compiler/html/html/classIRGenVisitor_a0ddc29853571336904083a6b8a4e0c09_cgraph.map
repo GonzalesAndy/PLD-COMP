@@ -1,0 +1,5 @@
+<map id="IRGenVisitor::insertConversion" name="IRGenVisitor::insertConversion">
+<area shape="rect" id="Node000001" title="Insert a type conversion instruction if needed." alt="" coords="5,5,226,33"/>
+<area shape="rect" id="Node000002" href="$type_8h.html#a53689a812f2f0319647b5c9d89e86f4a" title="Check if a type is a pointer type." alt="" coords="274,5,352,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="226,17,261,19,255,19,226,22"/>
+</map>

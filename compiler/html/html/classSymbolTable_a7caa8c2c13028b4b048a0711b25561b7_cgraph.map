@@ -1,0 +1,5 @@
+<map id="SymbolTable::declareArray" name="SymbolTable::declareArray">
+<area shape="rect" id="Node000001" title="Declare an array in the current scope." alt="" coords="5,5,201,33"/>
+<area shape="rect" id="Node000002" href="$classSymbolTable.html#a3e7b109b18eeb905563b82a2b1f05da5" title="Get the current scope depth." alt="" coords="249,5,446,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="201,17,236,19,231,19,201,22"/>
+</map>
