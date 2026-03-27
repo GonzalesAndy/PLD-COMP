@@ -107,7 +107,9 @@ std::string CFG::IR_reg_to_asm(const std::string& name)
     
     for (const auto& g : globalNames) {
         if (g == name) {
-#ifdef __APPLE__
+#if defined(__APPLE__) && defined(__aarch64__)
+            return "_" + name;
+#elif defined(__APPLE__)
             return "_" + name + "(%rip)";
 #else
             return name + "(%rip)";
