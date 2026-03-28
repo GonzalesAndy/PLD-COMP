@@ -625,9 +625,7 @@ antlrcpp::Any CheckVisitor::visitExprDereference(ifccParser::ExprDereferenceCont
 
     Type resType = isPointer(exprType) ? pointedType(exprType) : Type::INT;
     exprTypes[ctx] = resType;
-    return resType; 
-    
-    return 0;
+    return resType;
 }
 
 antlrcpp::Any CheckVisitor::visitDeref_assign_stmt(ifccParser::Deref_assign_stmtContext *ctx)

@@ -152,6 +152,9 @@ std::string CFG::add_array_to_symbol_table(const std::string& sourceName, Type e
     if (totalSize % 8 != 0) {
         totalSize += (8 - (totalSize % 8));
     }
+    if (elemSize == 8 && nextFreeSymbolIndex % 8 != 0) {
+        nextFreeSymbolIndex += (8 - (nextFreeSymbolIndex % 8));
+    }
     nextFreeSymbolIndex += totalSize;
     
     SymbolIndex[irName] = nextFreeSymbolIndex;
