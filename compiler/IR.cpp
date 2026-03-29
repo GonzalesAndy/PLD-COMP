@@ -152,6 +152,9 @@ std::string CFG::add_array_to_symbol_table(const std::string& sourceName, Type e
     if (totalSize % 8 != 0) {
         totalSize += (8 - (totalSize % 8));
     }
+    if (elemSize == 8 && nextFreeSymbolIndex % 8 != 0) {
+        nextFreeSymbolIndex += (8 - (nextFreeSymbolIndex % 8));
+    }
     nextFreeSymbolIndex += totalSize;
     
     SymbolIndex[irName] = nextFreeSymbolIndex;
@@ -185,6 +188,22 @@ std::string CFG::get_var_ir_name(const std::string& sourceName)
         }
     }
     throw std::runtime_error("Symbol not found: " + sourceName);
+}
+
+bool CFG::is_source_array(const std::string& sourceName) const
+{
+    if (!symbolTable.isDeclared(sourceName)) {
+        return false;
+    }
+    return symbolTable.lookup(sourceName).arraySize >= 0;
+}
+
+int CFG::source_array_size(const std::string& sourceName) const
+{
+    if (!symbolTable.isDeclared(sourceName)) {
+        return -1;
+    }
+    return symbolTable.lookup(sourceName).arraySize;
 }
 
 int CFG::get_var_index(const std::string& name)

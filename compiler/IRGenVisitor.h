@@ -97,6 +97,8 @@ public:
      */
     virtual antlrcpp::Any visitDecl(ifccParser::DeclContext *ctx) override;
 
+    virtual antlrcpp::Any visitDecl_for(ifccParser::Decl_forContext *ctx) override;
+
     /**
      * @brief Visit a declarator node
      * @param ctx Parser context for declarator
@@ -264,6 +266,8 @@ public:
      * @return IR name of the return value
      */
     virtual antlrcpp::Any visitExprCall(ifccParser::ExprCallContext *ctx) override;
+
+    virtual antlrcpp::Any visitExprSizeof(ifccParser::ExprSizeofContext *ctx) override;
 
     /**
      * @brief Visit a logical AND expression node

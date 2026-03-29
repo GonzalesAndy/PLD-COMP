@@ -72,6 +72,8 @@ public:
          */
         virtual antlrcpp::Any visitDecl(ifccParser::DeclContext *ctx) override;
 
+        virtual antlrcpp::Any visitDecl_for(ifccParser::Decl_forContext *ctx) override;
+
         /**
          * @brief Visit an assignment expression node
          * @param ctx Parser context for assignment
@@ -204,6 +206,8 @@ public:
          * @return Analysis result
          */
         virtual antlrcpp::Any visitExprAddressOf(ifccParser::ExprAddressOfContext *ctx) override;
+
+        virtual antlrcpp::Any visitExprSizeof(ifccParser::ExprSizeofContext *ctx) override;
 
         /**
          * @brief Visit a dereference (unary *) expression node

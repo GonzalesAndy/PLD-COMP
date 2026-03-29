@@ -21,6 +21,8 @@ enum class Type {
     DOUBLE,     ///< 64-bit floating point number (double)
     INT_PTR,    ///< Pointer to integer (int*) - 8 bytes on x86-64
     CHAR_PTR,   ///< Pointer to character (char*) - 8 bytes on x86-64
+    INT_PTR_PTR,  ///< Pointer to pointer to integer (int**)
+    CHAR_PTR_PTR, ///< Pointer to pointer to character (char**)
 };
 
 /**
@@ -34,7 +36,9 @@ inline int sizeOf(Type t) {
         case Type::CHAR:     return 1;
         case Type::DOUBLE:   return 8;
         case Type::INT_PTR:
-        case Type::CHAR_PTR: return 8;
+        case Type::CHAR_PTR:
+        case Type::INT_PTR_PTR:
+        case Type::CHAR_PTR_PTR: return 8;
         case Type::VOID:     return 0;
     }
     return 4;
@@ -46,7 +50,8 @@ inline int sizeOf(Type t) {
  * @return true if t is INT_PTR or CHAR_PTR, false otherwise
  */
 inline bool isPointer(Type t) {
-    return t == Type::INT_PTR || t == Type::CHAR_PTR;
+    return t == Type::INT_PTR || t == Type::CHAR_PTR ||
+           t == Type::INT_PTR_PTR || t == Type::CHAR_PTR_PTR;
 }
 
 /**
@@ -58,6 +63,8 @@ inline Type pointedType(Type t) {
     switch (t) {
         case Type::INT_PTR:  return Type::INT;
         case Type::CHAR_PTR: return Type::CHAR;
+        case Type::INT_PTR_PTR: return Type::INT_PTR;
+        case Type::CHAR_PTR_PTR: return Type::CHAR_PTR;
         default:             return Type::VOID;
     }
 }
@@ -71,6 +78,8 @@ inline Type pointerTo(Type t) {
     switch (t) {
         case Type::INT:  return Type::INT_PTR;
         case Type::CHAR: return Type::CHAR_PTR;
+        case Type::INT_PTR: return Type::INT_PTR_PTR;
+        case Type::CHAR_PTR: return Type::CHAR_PTR_PTR;
         default:         return Type::VOID;
     }
 }
@@ -97,11 +106,21 @@ inline Type type_conversion(Type left, Type right) {
  * @param to The destination type
  * @return true if conversion is allowed, false if impossible
  */
-inline bool canConvertImplicitly(Type from, Type to) {
+inline bool canConvertImplicitly(Type from, Type to, bool isZeroLiteral = false) {
     if (from == to) return true;
     if (from == Type::VOID || to == Type::VOID) return false;
+
+    //Aucune conversion implicite sur les pointeurs
+    if (isPointer(from) && !isPointer(to)) return false;
+    if (!isPointer(from) && isPointer(to)) {
+        if (from == Type::INT && isZeroLiteral) return true;  // NULL
+        return false;
+    }
+    if (isPointer(from) && isPointer(to) && from != to) return false;
+
     return true;
 }
+
 
 /**
  * @brief Convert a Type enum value to its string representation
@@ -115,6 +134,8 @@ inline std::string typeToString(Type t) {
         case Type::DOUBLE: return "double";
         case Type::INT_PTR: return "int*";
         case Type::CHAR_PTR: return "char*";
+        case Type::INT_PTR_PTR: return "int**";
+        case Type::CHAR_PTR_PTR: return "char**";
         case Type::VOID: return "void";
     }
     return "unknown";

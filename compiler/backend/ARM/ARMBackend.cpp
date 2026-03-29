@@ -731,12 +731,47 @@ void ARMBackend::emit_instr(Operation op, Type t,
         }
         break;
 
+    case Operation::array_addr:
+    {
+        Type elemType = pointedType(t);
+        int elemSize = sizeOf(elemType == Type::VOID ? Type::INT_PTR : elemType);
+
+        emitLoadOperand(params[1], cfg->get_var_type(params[1]), cfg, "w10", "x10", "d10", o);
+        emitLoadOperand(params[2], Type::INT, cfg, "w11", "x11", "d11", o);
+        o << "    sxtw x11, w11\n";
+
+        if (elemSize == 1)
+        {
+            o << "    add x10, x10, x11\n";
+        }
+        else if (elemSize == 4)
+        {
+            o << "    add x10, x10, x11, lsl #2\n";
+        }
+        else if (elemSize == 8)
+        {
+            o << "    add x10, x10, x11, lsl #3\n";
+        }
+        else
+        {
+            emitLoadImm64("x12", static_cast<uint64_t>(elemSize), o);
+            o << "    mul x11, x11, x12\n";
+            o << "    add x10, x10, x11\n";
+        }
+
+        emitStoreToAddr("x10", L(0), t, o);
+        break;
+    }
+
     case Operation::array_read:
     {
-        // Lecture tableau: dst = base[index]
-        // index est étendu en 64 bits puis multiplié implicitement via lsl selon la taille élément.
+        bool baseIsPointer = isPointer(cfg->get_var_type(params[1]));
         const std::string base = L(1);
-        if (isLocalAddr(base))
+        if (baseIsPointer)
+        {
+            emitLoadOperand(params[1], cfg->get_var_type(params[1]), cfg, "w10", "x10", "d10", o);
+        }
+        else if (isLocalAddr(base))
         {
             int off = parseLocalOffset(base);
             // x10 = adresse de base du tableau local
@@ -782,9 +817,13 @@ void ARMBackend::emit_instr(Operation op, Type t,
 
     case Operation::array_write:
     {
-        // Écriture tableau: base[index] = value
+        bool baseIsPointer = isPointer(cfg->get_var_type(params[0]));
         const std::string base = L(0);
-        if (isLocalAddr(base))
+        if (baseIsPointer)
+        {
+            emitLoadOperand(params[0], cfg->get_var_type(params[0]), cfg, "w10", "x10", "d10", o);
+        }
+        else if (isLocalAddr(base))
         {
             int off = parseLocalOffset(base);
             // x10 = base du tableau local

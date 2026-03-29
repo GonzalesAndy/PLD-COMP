@@ -47,6 +47,7 @@ enum class Operation {
     addr_of,        ///< Address-of operation (unary &)
     deref_read,     ///< Pointer dereference read (unary *)
     deref_write,    ///< Pointer dereference write (*=)
+    array_addr,     ///< Address of indexed element (base + index * sizeof(T))
     array_read,     ///< Array element access read
     array_write,    ///< Array element access write
     int_to_double,   ///< Type conversion int to double
