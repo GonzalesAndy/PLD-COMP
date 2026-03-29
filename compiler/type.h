@@ -97,11 +97,21 @@ inline Type type_conversion(Type left, Type right) {
  * @param to The destination type
  * @return true if conversion is allowed, false if impossible
  */
-inline bool canConvertImplicitly(Type from, Type to) {
+inline bool canConvertImplicitly(Type from, Type to, bool isZeroLiteral = false) {
     if (from == to) return true;
     if (from == Type::VOID || to == Type::VOID) return false;
+
+    //Aucune conversion implicite sur les pointeurs
+    if (isPointer(from) && !isPointer(to)) return false;
+    if (!isPointer(from) && isPointer(to)) {
+        if (from == Type::INT && isZeroLiteral) return true;  // NULL
+        return false;
+    }
+    if (isPointer(from) && isPointer(to) && from != to) return false;
+
     return true;
 }
+
 
 /**
  * @brief Convert a Type enum value to its string representation

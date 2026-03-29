@@ -48,6 +48,13 @@ static Type parseReturnType(ifccParser::Return_typeContext* retCtx)
     return parseType(retCtx->type());
 }
 
+static bool isZeroLiteral(ifccParser::ExprContext* ctx) {
+    if (auto c = dynamic_cast<ifccParser::ExprConstContext*>(ctx)) {
+        return c->CONST()->getText() == "0";
+    }
+    return false;
+}
+
 static bool isConstantExprForCase(ifccParser::ExprContext* ctx)
 {
     if (dynamic_cast<ifccParser::ExprConstContext*>(ctx) != nullptr) {
@@ -282,7 +289,7 @@ antlrcpp::Any CheckVisitor::visitDecl(ifccParser::DeclContext *ctx)
 
         if (decl->expr()) {
             Type exprType = std::any_cast<Type>(this->visit(decl->expr()));
-            if (!canConvertImplicitly(exprType, varType)) {
+            if (!canConvertImplicitly(exprType, varType, isZeroLiteral(decl->expr()))) {
                 std::cerr << "error: cannot initialize variable '" << varName << "' of type '" << typeToString(varType)
                           << "' with expression of type '" << typeToString(exprType) << "'";
                 error = true;
@@ -314,7 +321,7 @@ antlrcpp::Any CheckVisitor::visitExprAssign(ifccParser::ExprAssignContext *ctx)
     Type varType = symbolTable.lookup(lhs).type;
     Type exprType = std::any_cast<Type>(this->visit(ctx->expr(1)));
 
-    if(!canConvertImplicitly(exprType, varType)) {
+    if (!canConvertImplicitly(exprType, varType, isZeroLiteral(ctx->expr(1)))) {
         std::cerr << "error: cannot assign expression of type '" << typeToString(exprType)
                   << "' to variable '" << lhs << "' of type '" << typeToString(varType) << "'";
         error = true;
