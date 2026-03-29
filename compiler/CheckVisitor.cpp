@@ -48,11 +48,22 @@ static Type parseReturnType(ifccParser::Return_typeContext* retCtx)
     return parseType(retCtx->type());
 }
 
+<<<<<<< HEAD
 static bool isZeroLiteral(ifccParser::ExprContext* ctx) {
     if (auto c = dynamic_cast<ifccParser::ExprConstContext*>(ctx)) {
         return c->CONST()->getText() == "0";
     }
     return false;
+=======
+static Type parseParamType(ifccParser::ParamContext* paramCtx)
+{
+    Type t = parseType(paramCtx->type());
+    if (paramCtx->getText().find("[]") == std::string::npos) {
+        return t;
+    }
+    Type ptr = pointerTo(t);
+    return (ptr == Type::VOID) ? t : ptr;
+>>>>>>> fddba72 (feat: Add array address handling and size expression support in CFG and IRGenVisitor)
 }
 
 static bool isConstantExprForCase(ifccParser::ExprContext* ctx)
@@ -139,7 +150,7 @@ antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
         sig.returnType = parseReturnType(decl->return_type());
         if (decl->param_list()) {
             for (auto p : decl->param_list()->param()) {
-                sig.paramTypes.push_back(parseType(p->type()));
+                sig.paramTypes.push_back(parseParamType(p));
             }
         }
         if (!funcTable.count(name)) {
@@ -153,7 +164,7 @@ antlrcpp::Any CheckVisitor::visitProg(ifccParser::ProgContext *ctx)
         sig.returnType = parseReturnType(func->return_type());
         if (func->param_list()) {
             for (auto p : func->param_list()->param()) {
-                sig.paramTypes.push_back(parseType(p->type()));
+                sig.paramTypes.push_back(parseParamType(p));
             }
         }
         if (funcTable.count(name)) {
@@ -227,13 +238,13 @@ antlrcpp::Any CheckVisitor::visitFunc_def(ifccParser::Func_defContext *ctx)
     if (ctx->param_list()) {
         for (auto p : ctx->param_list()->param()) {
             std::string name = p->ID()->getText();
-            Type paramType = parseType(p->type());
+            Type paramType = parseParamType(p);
             if (symbolTable.isDeclaredInCurrentScope(name)) {
                 std::cerr << "error: duplicate parameter '" << name << "'";
                 error = true;
             }
-            symbolTable.declare(name, parseType(p->type()));
-            symbolTable.markUsed(name); 
+            symbolTable.declare(name, paramType);
+            symbolTable.markUsed(name);
         }
     }
 
@@ -290,6 +301,37 @@ antlrcpp::Any CheckVisitor::visitDecl(ifccParser::DeclContext *ctx)
         if (decl->expr()) {
             Type exprType = std::any_cast<Type>(this->visit(decl->expr()));
             if (!canConvertImplicitly(exprType, varType, isZeroLiteral(decl->expr()))) {
+                std::cerr << "error: cannot initialize variable '" << varName << "' of type '" << typeToString(varType)
+                          << "' with expression of type '" << typeToString(exprType) << "'";
+                error = true;
+            }
+        }
+
+        symbolTable.declare(varName, varType);
+    }
+    return 0;
+}
+
+antlrcpp::Any CheckVisitor::visitDecl_for(ifccParser::Decl_forContext *ctx)
+{
+    Type baseType = parseType(ctx->type());
+
+    for (auto decl : ctx->declarator()) {
+        std::string varName = decl->ID()->getText();
+        if (symbolTable.isDeclaredInCurrentScope(varName)) {
+            std::cerr << "error: variable '" << varName << "' already declared";
+            error = true;
+            return 0;
+        }
+
+        Type varType = baseType;
+        if (decl->children.size() > 0 && decl->children[0]->getText() == "*") {
+            varType = pointerTo(baseType);
+        }
+
+        if (decl->expr()) {
+            Type exprType = std::any_cast<Type>(this->visit(decl->expr()));
+            if (!canConvertImplicitly(exprType, varType)) {
                 std::cerr << "error: cannot initialize variable '" << varName << "' of type '" << typeToString(varType)
                           << "' with expression of type '" << typeToString(exprType) << "'";
                 error = true;
@@ -420,9 +462,11 @@ antlrcpp::Any CheckVisitor::visitDo_while_stmt(ifccParser::Do_while_stmtContext 
 
 antlrcpp::Any CheckVisitor::visitFor_loop_stmt(ifccParser::For_loop_stmtContext *ctx)
 {
-    this->visit(ctx->expr(0)); 
-    this->visit(ctx->expr(1)); 
-    this->visit(ctx->expr(2)); 
+    if (ctx->for_init()) {
+        this->visit(ctx->for_init());
+    }
+    this->visit(ctx->expr(0));
+    this->visit(ctx->expr(1));
     loopDepth++;
     this->visit(ctx->stmt());
     loopDepth--;
@@ -619,10 +663,67 @@ antlrcpp::Any CheckVisitor::visitExprAddressOf(ifccParser::ExprAddressOfContext 
     }
 
     symbolTable.markUsed(varName);
-    Type varType = symbolTable.lookup(varName).type;
-    Type resType = pointerTo(varType);
+    const SymbolTable::Symbol& sym = symbolTable.lookup(varName);
+
+    Type targetType = sym.type;
+    if (ctx->expr() != nullptr) {
+        bool isArray = sym.arraySize >= 0;
+        bool isPtr = isPointer(sym.type);
+        if (!isArray && !isPtr) {
+            std::cerr << "error: cannot index non-array, non-pointer variable '" << varName << "'\n";
+            error = true;
+            exprTypes[ctx] = Type::INT_PTR;
+            return Type::INT_PTR;
+        }
+
+        Type indexType = std::any_cast<Type>(visit(ctx->expr()));
+        if (!isIntegerType(indexType)) {
+            std::cerr << "error: array index must be an integer type\n";
+            error = true;
+        }
+
+        targetType = isArray ? sym.type : pointedType(sym.type);
+    }
+
+    Type resType = pointerTo(targetType);
+    if (resType == Type::VOID) {
+        std::cerr << "error: cannot take address of expression of type '" << typeToString(targetType) << "'\n";
+        error = true;
+        resType = Type::INT_PTR;
+    }
     exprTypes[ctx] = resType;
     return resType;
+}
+
+antlrcpp::Any CheckVisitor::visitExprSizeof(ifccParser::ExprSizeofContext *ctx)
+{
+    std::string varName = ctx->ID()->getText();
+    if (!symbolTable.isDeclared(varName)) {
+        std::cerr << "error: variable '" << varName << "' used but not declared\n";
+        error = true;
+        exprTypes[ctx] = Type::INT;
+        return Type::INT;
+    }
+
+    const SymbolTable::Symbol& sym = symbolTable.lookup(varName);
+    if (ctx->expr() != nullptr) {
+        Type indexType = std::any_cast<Type>(visit(ctx->expr()));
+        if (!isIntegerType(indexType)) {
+            std::cerr << "error: array index must be an integer type\n";
+            error = true;
+        }
+
+        bool isArray = sym.arraySize >= 0;
+        bool isPtr = isPointer(sym.type);
+        if (!isArray && !isPtr) {
+            std::cerr << "error: '" << varName << "' is not an array or pointer\n";
+            error = true;
+        }
+    }
+
+    symbolTable.markUsed(varName);
+    exprTypes[ctx] = Type::INT;
+    return Type::INT;
 }
 
 antlrcpp::Any CheckVisitor::visitExprDereference(ifccParser::ExprDereferenceContext *ctx)
@@ -820,10 +921,15 @@ antlrcpp::Any CheckVisitor::visitArray_decl(ifccParser::Array_declContext *ctx)
 {
     Type baseType = parseType(ctx->type());
     std::string arrayName = ctx->ID()->getText();
-    
-    std::string sizeStr = ctx->CONST()->getText();
-    int arraySize = std::stoi(sizeStr);
-    
+
+    int arraySize = -1;
+    if (ctx->CONST()) {
+        std::string sizeStr = ctx->CONST()->getText();
+        arraySize = std::stoi(sizeStr);
+    } else if (ctx->expr().size() > 0) {
+        arraySize = static_cast<int>(ctx->expr().size());
+    }
+
     if (arraySize <= 0) {
         std::cerr << "error: array size must be positive, got " << arraySize << "\n";
         error = true;
@@ -874,12 +980,16 @@ antlrcpp::Any CheckVisitor::visitArray_assign_stmt(ifccParser::Array_assign_stmt
     
     const SymbolTable::Symbol& arraySym = symbolTable.lookup(arrayName);
     
-    if (arraySym.arraySize < 0) {
-        std::cerr << "error: '" << arrayName << "' is not an array\n";
+    bool isArray = arraySym.arraySize >= 0;
+    bool isPtr = isPointer(arraySym.type);
+    if (!isArray && !isPtr) {
+        std::cerr << "error: '" << arrayName << "' is not an array or pointer\n";
         error = true;
         return 0;
     }
-    
+
+    Type elemType = isArray ? arraySym.type : pointedType(arraySym.type);
+
     Type indexType = std::any_cast<Type>(visit(ctx->expr(0)));
     if (!isIntegerType(indexType)) {
         std::cerr << "error: array index must be an integer type\n";
@@ -887,9 +997,9 @@ antlrcpp::Any CheckVisitor::visitArray_assign_stmt(ifccParser::Array_assign_stmt
     }
     
     Type valueType = std::any_cast<Type>(visit(ctx->expr(1)));
-    if (!canConvertImplicitly(valueType, arraySym.type)) {
+    if (!canConvertImplicitly(valueType, elemType)) {
         std::cerr << "error: cannot assign value of type '" << typeToString(valueType)
-                  << "' to array element of type '" << typeToString(arraySym.type) << "'\n";
+                  << "' to array element of type '" << typeToString(elemType) << "'\n";
         error = true;
     }
     
@@ -911,13 +1021,17 @@ antlrcpp::Any CheckVisitor::visitExprArrayAccess(ifccParser::ExprArrayAccessCont
     
     const SymbolTable::Symbol& arraySym = symbolTable.lookup(arrayName);
     
-    if (arraySym.arraySize < 0) {
-        std::cerr << "error: '" << arrayName << "' is not an array\n";
+    bool isArray = arraySym.arraySize >= 0;
+    bool isPtr = isPointer(arraySym.type);
+    if (!isArray && !isPtr) {
+        std::cerr << "error: '" << arrayName << "' is not an array or pointer\n";
         error = true;
         exprTypes[ctx] = Type::INT;
         return Type::INT;
     }
-    
+
+    Type elemType = isArray ? arraySym.type : pointedType(arraySym.type);
+
     Type indexType = std::any_cast<Type>(visit(ctx->expr()));
     if (!isIntegerType(indexType)) {
         std::cerr << "error: array index must be an integer type\n";
@@ -926,6 +1040,6 @@ antlrcpp::Any CheckVisitor::visitExprArrayAccess(ifccParser::ExprArrayAccessCont
     
     symbolTable.markUsed(arrayName);
     
-    exprTypes[ctx] = arraySym.type;
-    return arraySym.type;
+    exprTypes[ctx] = elemType;
+    return elemType;
 }

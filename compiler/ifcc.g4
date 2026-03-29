@@ -6,7 +6,7 @@ func_decl : return_type ID '(' param_list? ')' ';' ;
 
 return_type : type | 'void' ;
 param_list : param (',' param)* ;
-param : type ID ;
+param : type ID ('[' ']')? ;
 block : '{' (stmt)* '}' ;
 decl : type declarator (',' declarator)* ';' ;
 declarator : '*'? ID ('=' expr)? ;
@@ -34,14 +34,18 @@ stmt : deref_assign_stmt
      | for_loop_stmt
      ;
 
-array_decl : type ID '[' CONST ']' ('=' '{' (expr (',' expr)*)? '}' )? ';' ;
+array_decl : type ID '[' CONST? ']' ('=' '{' (expr (',' expr)*)? '}' )? ';' ;
 array_assign_stmt : ID '[' expr ']' '=' expr ';' ;
 
 
 deref_assign_stmt : '*' expr '=' expr ';' ;
 while_stmt : 'while' '(' expr ')' stmt ;
 do_while_stmt : 'do' stmt 'while' '(' expr ')' ';' ;
-for_loop_stmt : 'for' '(' expr ';' expr ';' expr ')' stmt ;
+for_loop_stmt : 'for' '(' for_init ';' expr ';' expr ')' stmt ;
+for_init : decl_for
+         | expr
+         ;
+decl_for : type declarator (',' declarator)* ;
 switch_stmt : 'switch' '(' expr ')' '{' switch_item* '}' ;
 switch_item : case_label stmt* ;
 case_label : 'case' expr ':'
@@ -56,7 +60,8 @@ incr_decr_stmt : ('++' | '--') ID ';'     # preIncrDecrStmt
                ;
 return_stmt: RETURN expr ';' ;
 expr_stmt : expr ';' ;
-expr : '&' ID                                    # exprAddressOf
+expr : '&' ID ('[' expr ']')?                    # exprAddressOf
+     | 'sizeof' '(' ID ('[' expr ']')? ')'       # exprSizeof
      | '*' expr                                  # exprDereference
      | '!' expr                                  # exprNot
      | '-' expr                                  # exprUnaryMinus

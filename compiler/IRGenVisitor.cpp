@@ -54,6 +54,16 @@ static Type parseReturnTypeFromContext(ifccParser::Return_typeContext* retCtx)
     return parseTypeFromContext(retCtx->type());
 }
 
+static Type parseParamTypeFromContext(ifccParser::ParamContext* paramCtx)
+{
+    Type t = parseTypeFromContext(paramCtx->type());
+    if (paramCtx->getText().find("[]") == std::string::npos) {
+        return t;
+    }
+    Type ptr = pointerTo(t);
+    return (ptr == Type::VOID) ? t : ptr;
+}
+
 antlrcpp::Any IRGenVisitor::visitFunc_def(ifccParser::Func_defContext *ctx)
 {
     std::string funcName = ctx->ID()->getText();
@@ -62,7 +72,7 @@ antlrcpp::Any IRGenVisitor::visitFunc_def(ifccParser::Func_defContext *ctx)
     std::vector<std::pair<std::string, Type>> params;
     if (ctx->param_list()) {
         for (auto p : ctx->param_list()->param()) {
-            params.push_back({p->ID()->getText(), parseTypeFromContext(p->type())});
+            params.push_back({p->ID()->getText(), parseParamTypeFromContext(p)});
         }
     }
 
@@ -101,6 +111,17 @@ antlrcpp::Any IRGenVisitor::visitBlock(ifccParser::BlockContext *ctx)
 antlrcpp::Any IRGenVisitor::visitDecl(ifccParser::DeclContext *ctx)
 {
     
+    currentDeclType = parseTypeFromContext(ctx->type());
+
+    for (auto decl : ctx->declarator()) {
+        this->visit(decl);
+    }
+
+    return 0;
+}
+
+antlrcpp::Any IRGenVisitor::visitDecl_for(ifccParser::Decl_forContext *ctx)
+{
     currentDeclType = parseTypeFromContext(ctx->type());
 
     for (auto decl : ctx->declarator()) {
@@ -334,8 +355,9 @@ antlrcpp::Any IRGenVisitor::visitDo_while_stmt(ifccParser::Do_while_stmtContext 
 
 antlrcpp::Any IRGenVisitor::visitFor_loop_stmt(ifccParser::For_loop_stmtContext *ctx)
 {
-    
-    visit(ctx->expr(0));
+    if (ctx->for_init()) {
+        visit(ctx->for_init());
+    }
 
     BasicBlock* cond_bb  = new BasicBlock(cfg, cfg->new_BB_name());
     BasicBlock* body_bb  = new BasicBlock(cfg, cfg->new_BB_name());
@@ -351,7 +373,7 @@ antlrcpp::Any IRGenVisitor::visitFor_loop_stmt(ifccParser::For_loop_stmtContext 
     cfg->add_bb(after_bb);
 
     cfg->current_bb = cond_bb;
-    std::string cond = VISIT_STR(ctx->expr(1));
+    std::string cond = VISIT_STR(ctx->expr(0));
     if (!cond.empty() && cond[0] == '#') {
         std::string tmp = cfg->create_new_tempvar(Type::INT);
         cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {tmp, cond});
@@ -372,7 +394,7 @@ antlrcpp::Any IRGenVisitor::visitFor_loop_stmt(ifccParser::For_loop_stmtContext 
     cfg->current_bb->exit_false = nullptr;
 
     cfg->current_bb = step_bb;
-    visit(ctx->expr(2));
+    visit(ctx->expr(1));
     cfg->current_bb->exit_true  = cond_bb;
     cfg->current_bb->exit_false = nullptr;
 
@@ -568,12 +590,50 @@ antlrcpp::Any IRGenVisitor::visitExprCall(ifccParser::ExprCallContext *ctx)
     }
     instrParams.push_back(dest);
 
-    for (auto arg : ctx->expr()) {
-        instrParams.push_back(VISIT_STR(arg));
+    const auto& sig = check.funcTable.at(funcName);
+    for (size_t i = 0; i < ctx->expr().size(); ++i) {
+        auto* arg = ctx->expr(i);
+        std::string argValue = VISIT_STR(arg);
+
+        if (i < sig.paramTypes.size() && isPointer(sig.paramTypes[i])) {
+            if (auto* idArg = dynamic_cast<ifccParser::ExprIdContext*>(arg)) {
+                std::string sourceName = idArg->ID()->getText();
+                if (cfg->is_source_array(sourceName)) {
+                    std::string arrayIr = cfg->get_var_ir_name(sourceName);
+                    std::string ptrTmp = cfg->create_new_tempvar(sig.paramTypes[i]);
+                    cfg->current_bb->add_IRInstr(Operation::addr_of, sig.paramTypes[i], {ptrTmp, arrayIr});
+                    argValue = ptrTmp;
+                }
+            }
+        }
+
+        instrParams.push_back(argValue);
     }
 
     cfg->current_bb->add_IRInstr(Operation::call, retType, instrParams);
 
+    return antlrcpp::Any(dest);
+}
+
+antlrcpp::Any IRGenVisitor::visitExprSizeof(ifccParser::ExprSizeofContext *ctx)
+{
+    std::string name = ctx->ID()->getText();
+    Type t = cfg->get_var_type(cfg->get_var_ir_name(name));
+
+    int size = 0;
+    if (ctx->expr() != nullptr) {
+        Type elemType = isPointer(t) ? pointedType(t) : t;
+        size = sizeOf(elemType);
+    } else if (cfg->is_source_array(name)) {
+        int len = cfg->source_array_size(name);
+        size = len * sizeOf(t);
+    } else {
+        size = sizeOf(t);
+    }
+
+    std::string dest = cfg->create_new_tempvar(Type::INT);
+    cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {dest, "#" + std::to_string(size)});
+    constValues[dest] = size;
     return antlrcpp::Any(dest);
 }
 
@@ -1016,18 +1076,43 @@ antlrcpp::Any IRGenVisitor::visitExprLogicalOr(ifccParser::ExprLogicalOrContext 
 
 antlrcpp::Any IRGenVisitor::visitExprAddressOf(ifccParser::ExprAddressOfContext *ctx)
 {
-    
     std::string varName = ctx->ID()->getText();
     std::string varIR = cfg->get_var_ir_name(varName);
 
-    Type varType = cfg->get_var_type(varIR);
+    Type containerType = cfg->get_var_type(varIR);
 
-    Type resultType = pointerTo(varType);
+    if (ctx->expr() == nullptr) {
+        Type resultType = pointerTo(containerType);
+        std::string dest = cfg->create_new_tempvar(resultType);
+        cfg->current_bb->add_IRInstr(Operation::addr_of, resultType, {dest, varIR});
+        return antlrcpp::Any(dest);
+    }
+
+    Type elemType = isPointer(containerType) ? pointedType(containerType) : containerType;
+    Type resultType = pointerTo(elemType);
+
+    std::string basePtr;
+    if (isPointer(containerType)) {
+        basePtr = varIR;
+    } else {
+        basePtr = cfg->create_new_tempvar(resultType);
+        cfg->current_bb->add_IRInstr(Operation::addr_of, resultType, {basePtr, varIR});
+    }
+
+    std::string indexVar = VISIT_STR(ctx->expr());
+    Type indexType = check.getExprType(ctx->expr());
+    if (!indexVar.empty() && indexVar[0] == '#') {
+        std::string tmp = cfg->create_new_tempvar(Type::INT);
+        cfg->current_bb->add_IRInstr(Operation::ldconst, Type::INT, {tmp, indexVar});
+        indexVar = tmp;
+    } else if (indexType != Type::INT) {
+        std::string tmp = cfg->create_new_tempvar(Type::INT);
+        cfg->current_bb->add_IRInstr(Operation::copy, Type::INT, {tmp, indexVar});
+        indexVar = tmp;
+    }
 
     std::string dest = cfg->create_new_tempvar(resultType);
-
-    cfg->current_bb->add_IRInstr(Operation::addr_of, resultType, {dest, varIR});
-
+    cfg->current_bb->add_IRInstr(Operation::array_addr, resultType, {dest, basePtr, indexVar});
     return antlrcpp::Any(dest);
 }
 
@@ -1061,8 +1146,9 @@ antlrcpp::Any IRGenVisitor::visitDeref_assign_stmt(ifccParser::Deref_assign_stmt
     }
 
     Type ptrType = cfg->get_var_type(ptrVar);
+    Type valueType = pointedType(ptrType);
 
-    cfg->current_bb->add_IRInstr(Operation::deref_write, ptrType, {ptrVar, value});
+    cfg->current_bb->add_IRInstr(Operation::deref_write, valueType, {ptrVar, value});
 
     return 0;
 }
@@ -1104,10 +1190,15 @@ antlrcpp::Any IRGenVisitor::visitArray_decl(ifccParser::Array_declContext *ctx)
 {
     Type baseType = parseTypeFromContext(ctx->type());
     std::string arrayName = ctx->ID()->getText();
-    
-    std::string sizeStr = ctx->CONST()->getText();
-    int arraySize = std::stoi(sizeStr);
-    
+
+    int arraySize = -1;
+    if (ctx->CONST()) {
+        std::string sizeStr = ctx->CONST()->getText();
+        arraySize = std::stoi(sizeStr);
+    } else {
+        arraySize = static_cast<int>(ctx->expr().size());
+    }
+
     if (cfg) {
         
         std::string irName = cfg->add_array_to_symbol_table(arrayName, baseType, arraySize);
@@ -1151,8 +1242,9 @@ antlrcpp::Any IRGenVisitor::visitArray_assign_stmt(ifccParser::Array_assign_stmt
     
     std::string arrayName = ctx->ID()->getText();
     std::string arrayIrName = cfg->get_var_ir_name(arrayName);
-    Type arrayElemType = cfg->get_var_type(arrayIrName);
-    
+    Type containerType = cfg->get_var_type(arrayIrName);
+    Type arrayElemType = isPointer(containerType) ? pointedType(containerType) : containerType;
+
     std::string indexVar = VISIT_STR(ctx->expr(0));
     Type indexType = check.getExprType(ctx->expr(0));
     
@@ -1178,8 +1270,9 @@ antlrcpp::Any IRGenVisitor::visitExprArrayAccess(ifccParser::ExprArrayAccessCont
     
     std::string arrayName = ctx->ID()->getText();
     std::string arrayIrName = cfg->get_var_ir_name(arrayName);
-    Type arrayElemType = cfg->get_var_type(arrayIrName);
-    
+    Type containerType = cfg->get_var_type(arrayIrName);
+    Type arrayElemType = isPointer(containerType) ? pointedType(containerType) : containerType;
+
     std::string indexVar = VISIT_STR(ctx->expr());
     Type indexType = check.getExprType(ctx->expr());
     

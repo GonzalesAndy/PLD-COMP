@@ -62,6 +62,8 @@ void X86_64Backend::emit_instr(Operation op, Type t,
                 o << "    movabsq $" << ival << ", %rax\n"; 
                 o << "    movq %rax, %xmm0\n";
                 o << "    movsd %xmm0, " << L(0) << "\n";
+            } else if (t == Type::CHAR) {
+                o << "    movb $" << params[1].substr(1) << ", " << L(0) << "\n";
             } else {
                 o << "    movl $" << params[1].substr(1) << ", " << L(0) << "\n";
             }
@@ -80,6 +82,13 @@ void X86_64Backend::emit_instr(Operation op, Type t,
                     o << "    movq " << L(1) << ", %rax\n";
                 }
                 o << "    movq %rax, " << cfg->IR_reg_to_asm(params[0]) << "\n";
+            } else if (dest_type == Type::CHAR) {
+                if (src_type == Type::CHAR) {
+                    o << "    movzbl " << L(1) << ", %eax\n";
+                } else {
+                    o << "    movl " << L(1) << ", %eax\n";
+                }
+                o << "    movb %al, " << cfg->IR_reg_to_asm(params[0]) << "\n";
             } else {
                 o << "    movl " << L(1) << ", %eax\n";
                 o << "    movl %eax, " << cfg->IR_reg_to_asm(params[0]) << "\n";
@@ -437,6 +446,20 @@ void X86_64Backend::emit_instr(Operation op, Type t,
             }
             break;
 
+        case Operation::array_addr: {
+            Type elemType = pointedType(t);
+            int elemSize = sizeOf(elemType == Type::VOID ? Type::INT_PTR : elemType);
+            o << "    movl " << L(2) << ", %ecx\n";
+            if (elemSize > 1) {
+                o << "    imull $" << elemSize << ", %ecx\n";
+            }
+            o << "    movslq %ecx, %rcx\n";
+            o << "    movq " << L(1) << ", %rax\n";
+            o << "    addq %rcx, %rax\n";
+            o << "    movq %rax, " << L(0) << "\n";
+            break;
+        }
+
         case Operation::array_read: {
             
             int elemSize = sizeOf(t);
@@ -445,7 +468,12 @@ void X86_64Backend::emit_instr(Operation op, Type t,
                 o << "    imull $" << elemSize << ", %ecx\n"; 
             }
             o << "    movslq %ecx, %rcx\n";              
-            o << "    leaq " << L(1) << ", %rax\n";      
+            Type baseType = cfg->get_var_type(params[1]);
+            if (isPointer(baseType)) {
+                o << "    movq " << L(1) << ", %rax\n";
+            } else {
+                o << "    leaq " << L(1) << ", %rax\n";
+            }
             if (t == Type::CHAR) {
                 o << "    movzbl (%rax,%rcx,1), %ecx\n";
                 o << "    movl %ecx, " << L(0) << "\n";
@@ -470,7 +498,12 @@ void X86_64Backend::emit_instr(Operation op, Type t,
                 o << "    imull $" << elemSize << ", %ecx\n"; 
             }
             o << "    movslq %ecx, %rcx\n";              
-            o << "    leaq " << L(0) << ", %rax\n";      
+            Type baseType = cfg->get_var_type(params[0]);
+            if (isPointer(baseType)) {
+                o << "    movq " << L(0) << ", %rax\n";
+            } else {
+                o << "    leaq " << L(0) << ", %rax\n";
+            }
             if (t == Type::CHAR) {
                 o << "    movzbl " << L(2) << ", %edx\n";
                 o << "    movb %dl, (%rax,%rcx,1)\n";

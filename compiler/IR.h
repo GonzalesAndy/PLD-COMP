@@ -193,6 +193,20 @@ public:
     std::string get_var_ir_name(const std::string& sourceName);
 
     /**
+     * @brief Check whether a source-level symbol is a local array
+     * @param sourceName Source-level symbol name
+     * @return true if symbol exists in local scopes and is declared as an array
+     */
+    bool is_source_array(const std::string& sourceName) const;
+
+    /**
+     * @brief Get source-level array size if symbol is an array
+     * @param sourceName Source-level symbol name
+     * @return Array length, or -1 if symbol is not an array or not found
+     */
+    int source_array_size(const std::string& sourceName) const;
+
+    /**
      * @brief Enter a new scope
      */
     void enterScope() { symbolTable.enterScope(); }
