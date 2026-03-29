@@ -7,6 +7,7 @@ Clean user documentation for building, launching, and validating the compiler.
 PLD-COMP is a C-like compiler project written in C++ with ANTLR4.
 
 Compilation pipeline:
+
 1. Parse C-like source code.
 2. Run semantic checks.
 3. Build intermediate representation (IR).
@@ -80,30 +81,18 @@ usage: ifcc path/to/file.c
 
 So there are no native `-o`, `-S`, or `-c` flags in `ifcc` directly.
 
-### `ifcc-test.py` helper options
+### `ifcc-test.py` changes
 
-Use this script when you want GCC-like flags or bulk test execution.
+ifcc-test now allows to feed the stdin of a program :
 
-- `-S -o file.s input.c` : compile to assembly only
-- `-c -o file.o input.c` : compile + assemble to object file
-- `-o exe input.c` : compile + assemble + link to executable
-- `-v` : verbose output
-- `--help` : full CLI help
+if the program is named test1.c then by naming a file in the same folder test1.in the content of the file will be sent to the stdin during this program
 
-Examples:
-
-```bash
-python3 ifcc-test.py -S -o output.s testfiles/1_return42.c
-python3 ifcc-test.py -c -o output.o testfiles/1_return42.c
-python3 ifcc-test.py -o myprog testfiles/1_return42.c
-python3 ifcc-test.py testfiles
-```
 
 ## Supported Language Features
 
 Current support includes:
 
-- Types: `int`, `char`, `double`, pointers
+- Types: `int`, `char`, `double`, pointers, arrays
 - Variables, declarations, assignments
 - Operators: arithmetic, logical, bitwise, comparisons
 - Unary operations: `!`, unary `-`, address-of, dereference
@@ -127,4 +116,3 @@ Current support includes:
 - `testfiles/` : test corpus (valid, invalid, not-implemented-yet)
 - `ifcc-test.py` : helper runner for single-file and bulk tests
 - `ifcc-test-output/` : generated test outputs
-
