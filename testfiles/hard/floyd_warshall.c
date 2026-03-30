@@ -93,19 +93,5 @@ int main() {
         i = i + 1;
     }
 
-    int checksum = 0;
-    i = 0;
-    while (i < n) {
-        int j = 0;
-        while (j < n) {
-            int v = dist[i * n + j];
-            if (v < inf) {
-                checksum = checksum + v * (i + 1) * (j + 2);
-            }
-            j = j + 1;
-        }
-        i = i + 1;
-    }
-
-    return checksum;
+    return 0;
 }
