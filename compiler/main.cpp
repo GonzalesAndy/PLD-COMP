@@ -76,7 +76,6 @@ int main(int argn, const char **argv)
         exit(1);
     }
 
-    // Passe 1 : vérifications sémantiques
     CheckVisitor check;
     check.visit(tree);
     if (check.hasError())
@@ -84,7 +83,6 @@ int main(int argn, const char **argv)
         exit(1);
     }
 
-    // Passe 2 : génération de code via IR
     std::unique_ptr<Backend> backend;
 #ifdef __APPLE__
     backend = std::make_unique<ARMBackend>();
