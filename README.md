@@ -11,7 +11,7 @@ Compilation pipeline:
 1. Parse C-like source code.
 2. Run semantic checks.
 3. Build intermediate representation (IR).
-4. Emit x86-64 assembly.
+4. Emit x86-64 or ARM assembly.
 
 Main executable: `compiler/ifcc`
 
@@ -79,14 +79,11 @@ If called with a wrong number of arguments, it prints:
 usage: ifcc path/to/file.c
 ```
 
-So there are no native `-o`, `-S`, or `-c` flags in `ifcc` directly.
-
 ### `ifcc-test.py` changes
 
 ifcc-test now allows to feed the stdin of a program :
 
 if the program is named test1.c then by naming a file in the same folder test1.in the content of the file will be sent to the stdin during this program
-
 
 ## Supported Language Features
 

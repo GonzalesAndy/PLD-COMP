@@ -227,6 +227,10 @@ public:
      */
     BasicBlock* current_bb;
 
+    /**
+     * @brief Get the return type of this function
+     * @return Return type
+     */
     Type get_return_type() const { return returnType; }
 
 protected:

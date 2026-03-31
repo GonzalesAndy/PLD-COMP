@@ -1174,7 +1174,6 @@ std::string IRGenVisitor::insertConversion(const std::string& var, Type from, Ty
     } else if (from == Type::INT && to == Type::CHAR) {
         convOp = Operation::copy; 
     } else if (from == Type::INT && isPointer(to)) {
-        // si littéral 0 (NULL) vers un pointeur
         convOp = Operation::copy;
     } else if (isPointer(from) && isPointer(to)) {
         convOp = Operation::copy;
