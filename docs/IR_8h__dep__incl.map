@@ -1,0 +1,15 @@
+<map id="IR.h" name="IR.h">
+<area shape="rect" id="Node000001" title="Intermediate Representation (IR) definitions for the ifcc compiler." alt="" coords="226,5,272,33"/>
+<area shape="rect" id="Node000002" href="$ARMBackend_8cpp.html" title=" " alt="" coords="5,81,139,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="210,38,105,83,102,78,213,34"/>
+<area shape="rect" id="Node000003" href="$IR_8cpp.html" title="Implementation of intermediate representation classes." alt="" coords="163,81,224,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="232,44,205,82,201,79,228,47"/>
+<area shape="rect" id="Node000004" href="$IRGenVisitor_8h.html" title="Intermediate representation code generator for the ifcc compiler." alt="" coords="248,81,362,109"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="269,43,298,81,293,80,268,48"/>
+<area shape="rect" id="Node000007" href="$X86__64Backend_8cpp.html" title="Implementation of x86&#45;64 code generation." alt="" coords="387,81,538,109"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="287,31,427,80,422,81,287,36"/>
+<area shape="rect" id="Node000005" href="$IRGenVisitor_8cpp.html" title="Implementation of IR code generation visitor." alt="" coords="175,157,305,184"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="286,119,253,158,250,154,281,121"/>
+<area shape="rect" id="Node000006" href="$main_8cpp.html" title="Main entry point for the ifcc compiler." alt="" coords="329,157,410,184"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="328,118,361,157,355,156,326,123"/>
+</map>

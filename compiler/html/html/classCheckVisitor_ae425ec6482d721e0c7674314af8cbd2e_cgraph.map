@@ -1,7 +1,0 @@
-<map id="CheckVisitor::visitExprCall" name="CheckVisitor::visitExprCall">
-<area shape="rect" id="Node000001" title="Visit a function call expression node." alt="" coords="5,32,199,60"/>
-<area shape="rect" id="Node000002" href="$type_8h.html#ad6401cbbe602e762c7345f6492224822" title="Check if implicit type conversion is allowed between two types." alt="" coords="247,5,403,33"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="199,32,234,30,228,31,200,37"/>
-<area shape="rect" id="Node000003" href="$type_8h.html#ab78d2956191d224de9b0e15932cb882a" title="Convert a Type enum value to its string representation." alt="" coords="274,57,376,85"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="199,54,261,63,256,64,199,60"/>
-</map>

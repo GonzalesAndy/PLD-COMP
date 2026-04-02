@@ -1,0 +1,5 @@
+<map id="IRGenVisitor::gen_asm_globals" name="IRGenVisitor::gen_asm_globals">
+<area shape="rect" id="Node000001" title="Generate assembly code for global variables." alt="" coords="108,5,277,50"/>
+<area shape="rect" id="Node000002" href="$main_8cpp.html#a8b3937110c04eb1e952d79abbfe1eb16" title="Main function &#45; compiler pipeline orchestrator." alt="" coords="5,14,60,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="90,29,60,30,60,25,95,27"/>
+</map>

@@ -1,0 +1,32 @@
+<map id="IRGenVisitor::isConstant" name="IRGenVisitor::isConstant">
+<area shape="rect" id="Node000001" title="Check if a variable is a compile&#45;time constant." alt="" coords="524,247,703,274"/>
+<area shape="rect" id="Node000002" href="$classIRGenVisitor.html#a2d9ab342b83508f1ee198554afe95c24" title="Get the compile&#45;time constant value of a variable." alt="" coords="287,208,476,252"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="506,247,477,245,476,240,511,246"/>
+<area shape="rect" id="Node000003" href="$classIRGenVisitor.html#a1c51e4498d516d8d3caa10b1d581c3e8" title="Visit an addition or subtraction expression node." alt="" coords="14,5,230,33"/>
+<area shape="poly" id="edge11_Node000001_Node000003" title=" " alt="" coords="597,232,578,199,551,158,516,117,475,84,416,56,353,37,289,26,232,21,230,16,290,21,354,32,418,51,477,80,520,113,555,154,583,196,602,234"/>
+<area shape="rect" id="Node000004" href="$classIRGenVisitor.html#ad48db208962f1fb1b5f2ba8160887357" title="Visit a bitwise AND expression node." alt="" coords="17,57,227,85"/>
+<area shape="poly" id="edge12_Node000001_Node000004" title=" " alt="" coords="591,234,543,180,511,151,475,128,414,104,349,88,286,78,228,73,226,68,286,73,350,82,416,99,477,123,514,147,547,176,597,234"/>
+<area shape="rect" id="Node000005" href="$classIRGenVisitor.html#a1d5ae3069795c17bc544d7ca76f01672" title="Visit a bitwise OR expression node." alt="" coords="23,109,221,137"/>
+<area shape="poly" id="edge13_Node000001_Node000005" title=" " alt="" coords="583,236,536,200,506,182,475,167,411,148,345,135,280,128,223,124,221,119,281,122,346,130,413,142,477,162,509,177,539,196,589,236"/>
+<area shape="rect" id="Node000006" href="$classIRGenVisitor.html#ad588bafc503a9bce74d97b3c5d352412" title="Visit a bitwise XOR expression node." alt="" coords="19,163,225,190"/>
+<area shape="poly" id="edge14_Node000001_Node000006" title=" " alt="" coords="574,239,529,217,475,198,412,185,346,178,226,174,225,169,347,172,413,180,477,193,531,212,579,238"/>
+<area shape="rect" id="Node000007" href="$classIRGenVisitor.html#ab252d8fb688f66b3e6d585729e251335" title="Visit an equality comparison expression node." alt="" coords="12,217,232,245"/>
+<area shape="poly" id="edge15_Node000001_Node000007" title=" " alt="" coords="506,265,476,267,381,271,286,267,231,259,181,248,179,243,232,254,287,262,381,265,476,262,511,263"/>
+<area shape="rect" id="Node000008" href="$classIRGenVisitor.html#a2dad301b96a625e923963883ef1b5d5e" title="Visit a multiplication, division, or modulo expression node." alt="" coords="26,270,218,315"/>
+<area shape="poly" id="edge16_Node000001_Node000008" title=" " alt="" coords="506,272,476,276,219,291,218,286,476,271,511,270"/>
+<area shape="rect" id="Node000009" href="$classIRGenVisitor.html#a378d7fdb9d242c7faf9820322f68a3e8" title="Visit a logical NOT expression node." alt="" coords="27,340,217,368"/>
+<area shape="poly" id="edge17_Node000001_Node000009" title=" " alt="" coords="530,279,477,292,208,342,207,337,475,287,535,277"/>
+<area shape="rect" id="Node000010" href="$classIRGenVisitor.html#a1c36f4e8d42b0c2200f3c026cc5476e6" title="Visit a relational comparison expression node." alt="" coords="5,396,239,424"/>
+<area shape="poly" id="edge18_Node000001_Node000010" title=" " alt="" coords="578,281,530,309,477,332,410,354,341,372,216,398,215,393,340,367,408,349,475,327,528,305,573,283"/>
+<area shape="rect" id="Node000011" href="$classIRGenVisitor.html#aa54ad92e6b70b532eaf44863a0f8e226" title="Visit a unary minus expression node." alt="" coords="19,456,225,500"/>
+<area shape="poly" id="edge19_Node000001_Node000011" title=" " alt="" coords="593,285,544,338,512,365,477,387,415,416,350,438,285,455,226,467,225,461,284,450,348,433,413,411,475,382,509,360,540,334,589,287"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="360,194,339,160,311,120,277,81,237,48,214,36,213,31,240,44,281,77,316,116,344,157,365,194"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="350,195,301,146,270,121,237,100,210,88,208,83,240,95,274,117,305,142,355,195"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="330,200,287,176,238,154,196,140,195,135,240,149,289,172,335,199"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="269,209,194,194,192,188,274,206"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="269,232,233,233,232,228,273,229"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="270,258,218,272,216,267,274,255"/>
+<area shape="poly" id="edge8_Node000002_Node000009" title=" " alt="" coords="344,260,296,299,240,330,205,342,202,337,238,325,293,294,340,263"/>
+<area shape="poly" id="edge9_Node000002_Node000010" title=" " alt="" coords="358,263,308,326,276,356,240,381,203,398,200,393,237,377,272,352,304,322,354,267"/>
+<area shape="poly" id="edge10_Node000002_Node000011" title=" " alt="" coords="366,264,346,306,317,352,282,397,240,437,206,457,204,452,237,433,278,394,313,349,341,304,362,268"/>
+</map>

@@ -8,7 +8,7 @@ PROJECT_BRIEF          = "A C Compiler Educational Project"
 PROJECT_LOGO           = 
 
 # Output directories
-OUTPUT_DIRECTORY       = ./html
+OUTPUT_DIRECTORY       = ..
 CREATE_SUBDIRS         = NO
 
 # Input settings - documentation from source
@@ -43,7 +43,7 @@ SORT_MEMBERS_BY_DEF_TYPE = NO
 
 # Output format
 GENERATE_HTML          = YES
-HTML_OUTPUT            = html
+HTML_OUTPUT            = docs
 HTML_FILE_EXTENSION    = .html
 HTML_HEADER            = 
 HTML_FOOTER            = 
@@ -119,7 +119,7 @@ MACRO_EXPANSION        = NO
 EXPAND_ONLY_PREDEF     = NO
 SKIP_FUNCTION_MACROS   = YES
 
-GENERATE_TREEVIEW = YES
+GENERATE_TREEVIEW       = YES
 
 # Code fragments
 SOURCE_BROWSER         = YES
@@ -150,10 +150,10 @@ TEMPLATE_RELATIONS     = NO
 INCLUDE_GRAPH          = YES
 INCLUDED_BY_GRAPH      = YES
 CALL_GRAPH             = YES
-CALLER_GRAPH           = NO
+CALLER_GRAPH           = YES
 GRAPHICAL_HIERARCHY    = YES
 DIRECTORY_GRAPH        = YES
-DOT_IMAGE_FORMAT       = png
+DOT_IMAGE_FORMAT       = svg
 INTERACTIVE_SVG        = YES
 DOT_PATH               = 
 DOTFILE_DIRS           = 
@@ -239,9 +239,9 @@ REPEAT_BRIEF           = YES
 BRIEF_MEMBER_DESC      = YES
 ALWAYS_DETAILED_SEC    = NO
 INLINE_INHERITED_MEMB  = NO
-FULL_PATH_NAMES        = YES
-STRIP_FROM_PATH        = 
-STRIP_FROM_INC_PATH    = 
+FULL_PATH_NAMES        = NO
+STRIP_FROM_PATH        = compiler/ testfiles/
+STRIP_FROM_INC_PATH    = compiler/
 SHORT_NAMES            = NO
 JAVADOC_AUTOBRIEF      = NO
 JAVADOC_BANNER         = NO

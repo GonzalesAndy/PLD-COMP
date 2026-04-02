@@ -1,0 +1,13 @@
+<map id="CFG::IR_reg_to_asm" name="CFG::IR_reg_to_asm">
+<area shape="rect" id="Node000001" title="Convert an IR name to assembly addressing syntax." alt="" coords="433,51,585,79"/>
+<area shape="rect" id="Node000002" href="$classARMBackend.html#aafa0b4bcb5e650f447feef37f7c9e4c6" title="Emit assembly code for an IR instruction." alt="" coords="5,11,186,39"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="465,44,428,29,384,17,334,10,282,8,187,14,185,8,282,3,334,5,386,12,429,24,471,44"/>
+<area shape="rect" id="Node000003" href="$classX86__64Backend.html#a29d986aa4b21a7a64b88a1b3ce9d0484" title="Emit x86&#45;64 assembly for an IR instruction." alt="" coords="14,83,177,127"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="417,76,177,100,177,94,418,71"/>
+<area shape="rect" id="Node000004" href="$classARMBackend.html#aa8cb014b091d7b32663525d648c11356" title=" " alt="" coords="243,26,376,53"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="415,54,377,51,376,45,420,53"/>
+<area shape="rect" id="Node000005" href="$classX86__64Backend.html#ae13c367e9f3f4a986b4c30016d759723" title="Convert an IR operand name to an assembly location." alt="" coords="234,127,385,155"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="459,84,349,129,347,124,454,85"/>
+<area shape="poly" id="edge4_Node000004_Node000002" title=" " alt="" coords="225,35,187,34,186,28,230,33"/>
+<area shape="poly" id="edge6_Node000005_Node000003" title=" " alt="" coords="216,126,177,121,177,116,221,125"/>
+</map>

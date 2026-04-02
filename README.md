@@ -1,6 +1,10 @@
 # PLD-COMP Compiler
 
-Clean user documentation for building, launching, and validating the compiler.
+https://github.com/GonzalesAndy/PLD-COMP
+
+This README acts as an user guide for the PLD-COMP compiler project, detailing its features, build instructions, and usage. For information on the team members, please refer to `TEAM.md`.
+
+To access the developper guide, please refer to `DEVELOPER.md`.
 
 ## Overview
 
@@ -32,15 +36,16 @@ ANTLRINC=/home/$(USER)/antlr4-install/include/antlr4-runtime/
 ANTLRLIB=/home/$(USER)/antlr4-install/lib/libantlr4-runtime.a
 ```
 
-### Launch in 4 commands
+### How to launch
 
 From repository root:
 
 ```bash
 cd compiler
 make ifcc
-./ifcc ../testfiles/1_return42.c > out.s
-gcc -o out out.s && ./out; echo $?
+./ifcc path/to/file.c > program.s
+gcc program.s -o program
+./program
 ```
 
 ## Build
@@ -60,62 +65,33 @@ make clean
 make ifcc
 ```
 
-## Usage
-
-### `ifcc` CLI (all options)
-
-`ifcc` itself has a minimal CLI.
-
-Supported invocation:
+### How to launch tests
+From repository root:
 
 ```bash
-./compiler/ifcc path/to/file.c > program.s
+python3 ifcc-test.py testfiles/
 ```
 
-If called with a wrong number of arguments, it prints:
-
-```text
-usage: ifcc path/to/file.c
-```
-
-So there are no native `-o`, `-S`, or `-c` flags in `ifcc` directly.
-
-### `ifcc-test.py` helper options
-
-Use this script when you want GCC-like flags or bulk test execution.
-
-- `-S -o file.s input.c` : compile to assembly only
-- `-c -o file.o input.c` : compile + assemble to object file
-- `-o exe input.c` : compile + assemble + link to executable
-- `-v` : verbose output
-- `--help` : full CLI help
-
-Examples:
-
-```bash
-python3 ifcc-test.py -S -o output.s testfiles/1_return42.c
-python3 ifcc-test.py -c -o output.o testfiles/1_return42.c
-python3 ifcc-test.py -o myprog testfiles/1_return42.c
-python3 ifcc-test.py testfiles
-```
+ifcc-test.py also now prints a table of the failed tests, with details on the failure.
+Furthermore, by naming in a file by the same name as a test with `.in` extension, you can provide input to the test program. For example, for a test named `testfiles/1_input.c`, you can create a file named `testfiles/1_input.in` with the desired input for the test.
 
 ## Supported Language Features
 
 Current support includes:
 
-- Types: `int`, `char`, `double`, pointers
-- Variables, declarations, assignments
-- Operators: arithmetic, logical, bitwise, comparisons
-- Unary operations: `!`, unary `-`, address-of, dereference
-- Compound assignments and `++` / `--`
+- Types: `int`, `char`, `double`, `void`, and pointers
+- Variables, declarations, and assignments
+- Operators: arithmetic, logical, bitwise, and comparison operators
+- Unary operations: `!`, unary `-`, address-of, and dereference
+- Compound assignments, `++`, and `--`
 - Arrays:
-  - declaration with fixed size
-  - optional initializer list
-  - indexing
+  - Declaration with a fixed size
+  - Optional initializer list
+  - Indexing
   - element assignment
-- Control flow: `if/else`, `while`, `do/while`, `for`, `switch/case/default`, `break`, `continue`
-- Functions: declaration/definition, calls, return checks
-- Built-ins: `getchar`, `putchar`
+- Control flow: `if`/`else`, `while`, `do`/`while`, `for`, `switch`/`case`/`default`, `break`, and `continue`
+- Functions: declarations and definitions, calls, and `return` statements with an expression
+- Built-in calls such as `getchar` and `putchar`
 - Global declarations
 
 ## Project Structure

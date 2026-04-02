@@ -1,0 +1,14 @@
+<map id="ARMBackend::emit_instr" name="ARMBackend::emit_instr">
+<area shape="rect" id="Node000001" title="Emit assembly code for an IR instruction." alt="" coords="5,81,186,109"/>
+<area shape="rect" id="Node000002" href="$classCFG.html#a926a7689e277fea250e90b957bd5df51" title="Get the type of a variable." alt="" coords="234,5,375,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="135,78,252,37,248,41,137,83"/>
+<area shape="rect" id="Node000003" href="$classCFG.html#a23ce67d00b7bd8198889fe4e9d0a6f9b" title="Convert an IR name to assembly addressing syntax." alt="" coords="423,108,575,136"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="186,88,278,87,375,93,431,104,426,104,375,98,277,92,186,93"/>
+<area shape="rect" id="Node000005" href="$type_8h.html#a53689a812f2f0319647b5c9d89e86f4a" title="Check if a type is a pointer type." alt="" coords="265,107,344,134"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="186,103,253,113,247,115,186,109"/>
+<area shape="rect" id="Node000006" href="$classARMBackend.html#aa8cb014b091d7b32663525d648c11356" title=" " alt="" coords="238,159,371,186"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="136,107,253,151,248,154,135,112"/>
+<area shape="rect" id="Node000004" href="$type_8h.html#a7d572a39c6d394c4846527a0345cbfca" title="Get the size in bytes of a given type." alt="" coords="623,108,686,136"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="576,119,611,122,605,122,576,124"/>
+<area shape="poly" id="edge6_Node000006_Node000003" title=" " alt="" coords="360,155,426,140,431,140,361,161"/>
+</map>

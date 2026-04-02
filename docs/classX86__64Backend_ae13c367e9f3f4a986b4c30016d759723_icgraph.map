@@ -1,0 +1,5 @@
+<map id="X86_64Backend::loc" name="X86_64Backend::loc">
+<area shape="rect" id="Node000001" title="Convert an IR operand name to an assembly location." alt="" coords="216,14,367,42"/>
+<area shape="rect" id="Node000002" href="$classX86__64Backend.html#a29d986aa4b21a7a64b88a1b3ce9d0484" title="Emit x86&#45;64 assembly for an IR instruction." alt="" coords="5,5,168,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="198,28,168,30,168,25,203,27"/>
+</map>

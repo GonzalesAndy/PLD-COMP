@@ -1,0 +1,7 @@
+<map id="X86_64Backend.h" name="X86_64Backend.h">
+<area shape="rect" id="Node000001" title="x86&#45;64 architecture&#45;specific code generation backend" alt="" coords="82,5,218,33"/>
+<area shape="rect" id="Node000002" href="$X86__64Backend_8cpp.html" title="Implementation of x86&#45;64 code generation." alt="" coords="5,81,157,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="130,44,95,83,92,79,125,46"/>
+<area shape="rect" id="Node000003" href="$main_8cpp.html" title="Main entry point for the ifcc compiler." alt="" coords="180,81,262,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="174,42,211,81,206,80,172,47"/>
+</map>

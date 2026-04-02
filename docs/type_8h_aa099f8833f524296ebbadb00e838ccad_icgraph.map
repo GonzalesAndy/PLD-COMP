@@ -1,0 +1,15 @@
+<map id="canConvertImplicitly" name="canConvertImplicitly">
+<area shape="rect" id="Node000001" title="Check if implicit type conversion is allowed between two types." alt="" coords="273,152,429,180"/>
+<area shape="rect" id="Node000002" href="$classCheckVisitor.html#a72e3c92d3a4aad4386b7cf4083045268" title="Visit an array assignment statement node." alt="" coords="28,5,202,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="323,142,279,103,223,65,200,53,199,48,226,60,282,99,328,141"/>
+<area shape="rect" id="Node000003" href="$classCheckVisitor.html#a9b1d7303b50ee9cd3b8d93e23aa7361f" title="Visit an array declaration node." alt="" coords="11,74,219,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="302,147,224,117,183,105,182,100,226,112,307,145"/>
+<area shape="rect" id="Node000004" href="$classCheckVisitor.html#ae9365acd909a4eabfcdbc982eb7d862c" title="Visit a declaration node." alt="" coords="31,126,199,154"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="255,157,200,152,199,147,260,155"/>
+<area shape="rect" id="Node000005" href="$classCheckVisitor.html#a294136433dbb30c00ae08a8b9036b7d0" title="Visit an assignment expression node." alt="" coords="9,178,221,206"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="255,177,222,183,220,178,260,175"/>
+<area shape="rect" id="Node000006" href="$classCheckVisitor.html#ae425ec6482d721e0c7674314af8cbd2e" title="Visit a function call expression node." alt="" coords="18,230,212,258"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="301,188,226,220,182,232,181,227,224,214,306,186"/>
+<area shape="rect" id="Node000007" href="$classCheckVisitor.html#a4b4e6f5f56011a05deb02480a72eaf51" title="Visit a return statement node." alt="" coords="5,282,225,310"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="329,190,283,234,226,271,194,284,193,279,223,267,280,229,324,192"/>
+</map>

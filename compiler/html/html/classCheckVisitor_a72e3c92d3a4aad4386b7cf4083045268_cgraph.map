@@ -1,9 +1,0 @@
-<map id="CheckVisitor::visitArray_assign_stmt" name="CheckVisitor::visitArray_assign_stmt">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,49,180,94"/>
-<area shape="rect" id="Node000002" href="$type_8h.html#ad6401cbbe602e762c7345f6492224822" title="Check if implicit type conversion is allowed between two types." alt="" coords="228,5,384,33"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="179,47,234,36,229,38,181,52"/>
-<area shape="rect" id="Node000003" href="$type_8h.html#aca4f5fb5b1e61df91113603b0b713b75" title="Check if a type is an integer type." alt="" coords="252,57,360,85"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="180,69,239,70,233,72,180,74"/>
-<area shape="rect" id="Node000004" href="$type_8h.html#ab78d2956191d224de9b0e15932cb882a" title="Convert a Type enum value to its string representation." alt="" coords="255,109,357,137"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="180,90,242,107,237,107,180,95"/>
-</map>

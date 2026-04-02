@@ -1,0 +1,7 @@
+<map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
+<area shape="rect" id="Node000000" title=" " alt="" coords="5,32,124,60"/>
+<area shape="rect" id="Node000001" href="$classCheckVisitor.html" title="Visitor class implementing semantic analysis for the ifcc compiler." alt="" coords="172,5,275,33"/>
+<area shape="poly" id="edge3_Node000000_Node000001" title=" " alt="" coords="138,31,174,27,169,29,139,36"/>
+<area shape="rect" id="Node000002" href="$classIRGenVisitor.html" title="Visitor class for generating intermediate representation code." alt="" coords="172,57,274,85"/>
+<area shape="poly" id="edge4_Node000000_Node000002" title=" " alt="" coords="139,55,175,63,169,63,139,60"/>
+</map>

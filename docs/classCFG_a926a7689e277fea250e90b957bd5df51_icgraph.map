@@ -1,0 +1,7 @@
+<map id="CFG::get_var_type" name="CFG::get_var_type">
+<area shape="rect" id="Node000001" title="Get the type of a variable." alt="" coords="234,36,375,64"/>
+<area shape="rect" id="Node000002" href="$classARMBackend.html#aafa0b4bcb5e650f447feef37f7c9e4c6" title="Emit assembly code for an IR instruction." alt="" coords="5,5,186,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="215,38,186,35,186,30,221,37"/>
+<area shape="rect" id="Node000003" href="$classX86__64Backend.html#a29d986aa4b21a7a64b88a1b3ce9d0484" title="Emit x86&#45;64 assembly for an IR instruction." alt="" coords="14,57,177,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="216,62,178,70,177,65,221,61"/>
+</map>

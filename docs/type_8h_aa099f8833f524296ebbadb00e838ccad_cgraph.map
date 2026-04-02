@@ -1,0 +1,7 @@
+<map id="canConvertImplicitly" name="canConvertImplicitly">
+<area shape="rect" id="Node000001" title="Check if implicit type conversion is allowed between two types." alt="" coords="5,32,162,60"/>
+<area shape="rect" id="Node000002" href="$type_8h.html#a53689a812f2f0319647b5c9d89e86f4a" title="Check if a type is a pointer type." alt="" coords="222,5,300,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="162,31,210,27,205,28,163,37"/>
+<area shape="rect" id="Node000003" href="$CheckVisitor_8cpp.html#aef1488fd0ecb429d00e19b9dd0358a4b" title=" " alt="" coords="210,57,313,85"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="162,54,197,62,192,62,162,60"/>
+</map>

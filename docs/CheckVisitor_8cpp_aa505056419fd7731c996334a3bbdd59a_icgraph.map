@@ -1,0 +1,6 @@
+<map id="isConstantExprForCase" name="isConstantExprForCase">
+<area shape="rect" id="Node000001" title=" " alt="" coords="273,29,444,57"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="399,14,386,10,358,8,333,10,319,15,315,20,322,30,317,28,310,20,315,11,332,5,358,3,387,5,404,14"/>
+<area shape="rect" id="Node000002" href="$classCheckVisitor.html#acaaddd2c6e43cb6503556b90cfdc3468" title="Visit a switch statement node." alt="" coords="5,29,225,57"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="254,43,225,46,225,41,260,43"/>
+</map>

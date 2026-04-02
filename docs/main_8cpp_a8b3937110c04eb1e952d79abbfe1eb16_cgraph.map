@@ -1,0 +1,9 @@
+<map id="main" name="main">
+<area shape="rect" id="Node000001" title="Main function &#45; compiler pipeline orchestrator." alt="" coords="5,74,60,102"/>
+<area shape="rect" id="Node000002" href="$classIRGenVisitor.html#a314723a3acfc7d0363d2c609c60437f7" title="Generate assembly code for global variables." alt="" coords="108,5,277,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="59,75,119,54,116,58,61,80"/>
+<area shape="rect" id="Node000003" href="$classIRGenVisitor.html#a92f7fca0b21012c4db2292e02d1f3d68" title="Get all generated control flow graphs." alt="" coords="110,74,275,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="59,85,96,86,92,89,61,90"/>
+<area shape="rect" id="Node000004" href="$classCheckVisitor.html#a92c9c9a6ed7a8fa0d724649fc6f41f23" title="Check if any semantic errors were encountered during analysis." alt="" coords="110,126,275,154"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="60,94,109,110,133,120,128,121,107,116,60,99"/>
+</map>

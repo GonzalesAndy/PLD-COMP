@@ -1,0 +1,7 @@
+<map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
+<area shape="rect" id="Node000000" href="$classBackend.html" title="Abstract base class for architecture&#45;specific code generation." alt="" coords="5,32,82,60"/>
+<area shape="rect" id="Node000001" href="$classARMBackend.html" title=" " alt="" coords="139,5,245,33"/>
+<area shape="poly" id="edge1_Node000000_Node000001" title=" " alt="" coords="96,34,140,28,136,30,98,39"/>
+<area shape="rect" id="Node000002" href="$classX86__64Backend.html" title="Backend for x86&#45;64 architecture code generation." alt="" coords="130,57,254,85"/>
+<area shape="poly" id="edge2_Node000000_Node000002" title=" " alt="" coords="97,52,132,60,126,61,97,58"/>
+</map>

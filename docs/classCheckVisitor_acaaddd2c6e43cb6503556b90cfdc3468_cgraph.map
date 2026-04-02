@@ -1,0 +1,11 @@
+<map id="CheckVisitor::visitSwitch_stmt" name="CheckVisitor::visitSwitch_stmt">
+<area shape="rect" id="Node000001" title="Visit a switch statement node." alt="" coords="5,105,225,133"/>
+<area shape="rect" id="Node000002" href="$CheckVisitor_8cpp.html#a712699ff9dfd20dd05fdb0180d0db12d" title=" " alt="" coords="273,29,461,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="160,102,272,67,303,61,298,63,273,72,162,107"/>
+<area shape="rect" id="Node000003" href="$CheckVisitor_8cpp.html#aa505056419fd7731c996334a3bbdd59a" title=" " alt="" coords="281,105,452,133"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="225,117,268,119,263,120,226,122"/>
+<area shape="rect" id="Node000004" href="$type_8h.html#aca4f5fb5b1e61df91113603b0b713b75" title="Check if a type is an integer type." alt="" coords="313,157,421,185"/>
+<area shape="poly" id="edge5_Node000001_Node000004" title=" " alt="" coords="186,131,300,156,295,158,185,136"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="324,28,317,20,323,11,339,5,367,3,396,5,414,14,408,14,395,10,367,8,340,10,326,15,322,20,329,29"/>
+<area shape="poly" id="edge4_Node000003_Node000003" title=" " alt="" coords="324,104,317,96,323,87,339,81,367,79,396,81,414,90,408,90,395,86,367,84,340,86,326,91,322,96,329,106"/>
+</map>

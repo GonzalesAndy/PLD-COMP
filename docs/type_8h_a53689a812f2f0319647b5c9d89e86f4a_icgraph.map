@@ -1,0 +1,55 @@
+<map id="isPointer" name="isPointer">
+<area shape="rect" id="Node000001" title="Check if a type is a pointer type." alt="" coords="583,372,661,400"/>
+<area shape="rect" id="Node000002" href="$type_8h.html#aa099f8833f524296ebbadb00e838ccad" title="Check if implicit type conversion is allowed between two types." alt="" coords="333,178,489,206"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="606,358,577,306,557,278,533,252,496,227,458,209,456,204,498,222,537,248,561,274,582,303,612,358"/>
+<area shape="rect" id="Node000009" href="$classARMBackend.html#aafa0b4bcb5e650f447feef37f7c9e4c6" title="Emit assembly code for an IR instruction." alt="" coords="321,262,501,290"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="597,361,569,335,534,310,492,293,490,288,536,305,572,331,602,361"/>
+<area shape="rect" id="Node000010" href="$classX86__64Backend.html#a29d986aa4b21a7a64b88a1b3ce9d0484" title="Emit x86&#45;64 assembly for an IR instruction." alt="" coords="41,333,203,378"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="577,367,534,354,447,343,358,340,275,342,205,348,202,343,274,337,358,334,447,338,536,349,582,365"/>
+<area shape="rect" id="Node000011" href="$classX86__64Backend.html#abc9d3e25ea809b907807a4265f8f8482" title="Get the appropriate x86&#45;64 register name for a type." alt="" coords="334,364,488,409"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="565,388,489,389,487,384,570,385"/>
+<area shape="rect" id="Node000012" href="$classIRGenVisitor.html#a0ddc29853571336904083a6b8a4e0c09" title="Insert a type conversion instruction if needed." alt="" coords="301,652,521,680"/>
+<area shape="poly" id="edge12_Node000001_Node000012" title=" " alt="" coords="603,411,425,654,421,650,599,414"/>
+<area shape="rect" id="Node000025" href="$classX86__64Backend.html#a3e21a02679237afe07ad7a490e85a139" title="Get the assembly instruction suffix for a type." alt="" coords="332,433,490,478"/>
+<area shape="poly" id="edge25_Node000001_Node000025" title=" " alt="" coords="572,408,536,424,492,437,489,433,534,418,576,405"/>
+<area shape="rect" id="Node000026" href="$classCheckVisitor.html#a0438d01d07c51fa9717dba3b9d492489" title="Visit a dereference (unary *) expression node." alt="" coords="287,704,535,732"/>
+<area shape="poly" id="edge27_Node000001_Node000026" title=" " alt="" coords="623,414,622,475,611,550,600,589,584,627,564,663,537,694,519,706,516,702,533,690,559,659,579,625,595,587,605,548,617,474,621,418"/>
+<area shape="rect" id="Node000003" href="$classCheckVisitor.html#a72e3c92d3a4aad4386b7cf4083045268" title="Visit an array assignment statement node." alt="" coords="35,5,209,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="381,168,319,117,279,89,237,65,211,52,209,48,240,60,282,85,322,113,386,167"/>
+<area shape="rect" id="Node000004" href="$classCheckVisitor.html#a9b1d7303b50ee9cd3b8d93e23aa7361f" title="Visit an array declaration node." alt="" coords="18,74,226,102"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="366,172,307,144,238,117,197,104,195,100,240,112,309,139,371,169"/>
+<area shape="rect" id="Node000005" href="$classCheckVisitor.html#ae9365acd909a4eabfcdbc982eb7d862c" title="Visit a declaration node." alt="" coords="38,126,206,154"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="315,176,204,157,202,152,319,173"/>
+<area shape="rect" id="Node000006" href="$classCheckVisitor.html#a294136433dbb30c00ae08a8b9036b7d0" title="Visit an assignment expression node." alt="" coords="16,178,228,206"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="315,193,230,194,227,189,319,190"/>
+<area shape="rect" id="Node000007" href="$classCheckVisitor.html#ae425ec6482d721e0c7674314af8cbd2e" title="Visit a function call expression node." alt="" coords="25,230,219,258"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="315,210,204,231,201,227,319,206"/>
+<area shape="rect" id="Node000008" href="$classCheckVisitor.html#a4b4e6f5f56011a05deb02480a72eaf51" title="Visit a return statement node." alt="" coords="12,282,232,310"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="365,215,240,272,198,283,194,279,238,266,368,210"/>
+<area shape="poly" id="edge11_Node000011_Node000010" title=" " alt="" coords="317,378,205,367,202,362,321,375"/>
+<area shape="rect" id="Node000013" href="$classIRGenVisitor.html#ab548bd00ed6caaa850fa8d548dfd5955" title="Visit an array assignment statement node." alt="" coords="35,403,209,447"/>
+<area shape="poly" id="edge13_Node000012_Node000013" title=" " alt="" coords="392,639,367,601,332,552,288,504,237,462,210,447,208,442,240,457,292,500,336,549,371,598,397,639"/>
+<area shape="rect" id="Node000014" href="$classIRGenVisitor.html#a42758ac193268b8e71aa7e9e3d756b01" title="Visit an array declaration node." alt="" coords="18,471,226,499"/>
+<area shape="poly" id="edge14_Node000012_Node000014" title=" " alt="" coords="386,641,324,577,283,543,237,514,209,502,207,497,240,509,286,539,328,574,391,640"/>
+<area shape="rect" id="Node000015" href="$classIRGenVisitor.html#a73ed465639e3047e756ae55be57c5b3c" title="Visit a declarator node." alt="" coords="19,523,225,551"/>
+<area shape="poly" id="edge15_Node000012_Node000015" title=" " alt="" coords="375,644,314,605,238,566,202,554,200,549,240,561,316,600,380,642"/>
+<area shape="rect" id="Node000016" href="$classIRGenVisitor.html#a1c51e4498d516d8d3caa10b1d581c3e8" title="Visit an addition or subtraction expression node." alt="" coords="14,575,230,603"/>
+<area shape="poly" id="edge16_Node000012_Node000016" title=" " alt="" coords="347,649,238,618,190,606,188,601,239,613,352,646"/>
+<area shape="rect" id="Node000017" href="$classIRGenVisitor.html#a097bdb594e67435b4e678d89d96e692f" title="Visit an assignment expression node." alt="" coords="17,627,227,655"/>
+<area shape="poly" id="edge17_Node000012_Node000017" title=" " alt="" coords="283,657,228,653,227,648,287,654"/>
+<area shape="rect" id="Node000018" href="$classIRGenVisitor.html#ad48db208962f1fb1b5f2ba8160887357" title="Visit a bitwise AND expression node." alt="" coords="17,679,227,707"/>
+<area shape="poly" id="edge18_Node000012_Node000018" title=" " alt="" coords="283,679,228,686,226,681,288,676"/>
+<area shape="rect" id="Node000019" href="$classIRGenVisitor.html#a1d5ae3069795c17bc544d7ca76f01672" title="Visit a bitwise OR expression node." alt="" coords="23,731,221,759"/>
+<area shape="poly" id="edge19_Node000012_Node000019" title=" " alt="" coords="311,686,288,695,264,708,240,721,200,733,197,728,238,716,261,703,286,691,316,683"/>
+<area shape="rect" id="Node000020" href="$classIRGenVisitor.html#ad588bafc503a9bce74d97b3c5d352412" title="Visit a bitwise XOR expression node." alt="" coords="19,783,225,811"/>
+<area shape="poly" id="edge20_Node000012_Node000020" title=" " alt="" coords="294,689,288,695,272,713,265,732,258,753,240,772,218,785,215,780,237,768,253,750,260,731,268,710,285,691,298,685"/>
+<area shape="rect" id="Node000021" href="$classIRGenVisitor.html#ab252d8fb688f66b3e6d585729e251335" title="Visit an equality comparison expression node." alt="" coords="12,835,232,863"/>
+<area shape="poly" id="edge21_Node000012_Node000021" title=" " alt="" coords="290,691,289,695,275,710,269,725,265,758,262,791,254,808,240,824,222,837,219,832,237,820,250,805,256,790,260,757,264,724,271,707,285,691,294,687"/>
+<area shape="rect" id="Node000022" href="$classIRGenVisitor.html#a2dad301b96a625e923963883ef1b5d5e" title="Visit a multiplication, division, or modulo expression node." alt="" coords="26,887,218,931"/>
+<area shape="poly" id="edge22_Node000012_Node000022" title=" " alt="" coords="289,691,289,695,272,716,265,738,263,760,264,783,265,829,257,853,241,876,220,892,217,888,237,872,253,851,260,828,259,783,258,760,259,737,267,714,285,691,293,687"/>
+<area shape="rect" id="Node000023" href="$classIRGenVisitor.html#a1c36f4e8d42b0c2200f3c026cc5476e6" title="Visit a relational comparison expression node." alt="" coords="5,955,239,983"/>
+<area shape="poly" id="edge23_Node000012_Node000023" title=" " alt="" coords="289,691,289,695,268,725,260,755,260,786,265,818,270,850,271,882,263,914,241,945,226,957,223,952,237,942,258,912,266,881,265,850,260,819,255,787,254,755,263,723,285,691,292,688"/>
+<area shape="rect" id="Node000024" href="$classIRGenVisitor.html#a6fb21b32a8a3377a2a77a466574416a3" title="Visit a return statement node." alt="" coords="13,1007,231,1035"/>
+<area shape="poly" id="edge24_Node000012_Node000024" title=" " alt="" coords="288,691,289,695,274,713,264,731,256,768,258,805,265,843,273,881,275,919,266,958,256,977,241,996,225,1009,222,1004,237,992,251,974,261,956,269,919,267,882,260,844,252,806,250,767,259,729,270,710,285,691,292,687"/>
+<area shape="poly" id="edge26_Node000025_Node000010" title=" " alt="" coords="315,434,285,423,261,408,237,393,205,379,203,374,240,388,264,403,288,419,320,432"/>
+</map>

@@ -1,0 +1,29 @@
+<map id="CheckVisitor.cpp" name="CheckVisitor.cpp">
+<area shape="rect" id="Node000001" title="Implementation of semantic analysis for the ifcc compiler." alt="" coords="527,5,658,33"/>
+<area shape="rect" id="Node000002" href="$CheckVisitor_8h.html" title="Semantic analysis visitor for the ifcc compiler." alt="" coords="420,81,536,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="574,32,512,75,510,70,570,35"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="592,157,633,184"/>
+<area shape="poly" id="edge16_Node000001_Node000004" title=" " alt="" coords="596,31,611,142,606,140,593,35"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="630,81,710,109"/>
+<area shape="poly" id="edge15_Node000001_Node000011" title=" " alt="" coords="607,31,648,71,643,70,606,36"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="333,232,383,260"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="474,107,456,146,429,186,389,225,386,220,425,183,452,143,470,111"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="502,107,581,150,575,151,502,112"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="441,308,499,336"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="486,107,500,136,513,174,520,217,520,239,515,261,506,280,494,298,491,293,502,278,510,259,514,239,515,217,508,175,495,138,484,112"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="5,232,68,260"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="417,98,328,104,223,113,126,131,89,144,64,159,53,171,46,186,40,217,34,216,41,184,49,168,60,155,87,139,125,126,222,108,328,98,422,96"/>
+<area shape="rect" id="Node000007" href="$type_8h.html" title="Type system definitions for the ifcc compiler." alt="" coords="439,232,501,260"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="479,107,474,218,469,216,475,111"/>
+<area shape="rect" id="Node000008" href="$SymbolTable_8h.html" title="Symbol table management for scope handling." alt="" coords="74,157,191,184"/>
+<area shape="poly" id="edge8_Node000002_Node000008" title=" " alt="" coords="418,111,207,156,205,151,421,106"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="215,157,415,184"/>
+<area shape="poly" id="edge14_Node000002_Node000010" title=" " alt="" coords="446,110,359,152,357,148,451,108"/>
+<area shape="poly" id="edge7_Node000007_Node000005" title=" " alt="" coords="472,259,472,294,468,291,468,262"/>
+<area shape="poly" id="edge9_Node000008_Node000003" title=" " alt="" coords="173,182,320,231,316,233,173,188"/>
+<area shape="poly" id="edge10_Node000008_Node000005" title=" " alt="" coords="160,182,322,258,429,303,424,304,319,262,158,187"/>
+<area shape="poly" id="edge11_Node000008_Node000006" title=" " alt="" coords="114,187,67,225,64,221,117,183"/>
+<area shape="poly" id="edge13_Node000008_Node000007" title=" " alt="" coords="191,182,425,233,422,237,191,187"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="91,232,176,260"/>
+<area shape="poly" id="edge12_Node000008_Node000009" title=" " alt="" coords="134,183,136,217,131,216,132,187"/>
+</map>

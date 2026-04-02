@@ -1,0 +1,7 @@
+<map id="pointedType" name="pointedType">
+<area shape="rect" id="Node000001" title="Get the base type that a pointer type points to." alt="" coords="302,32,402,60"/>
+<area shape="rect" id="Node000002" href="$classCheckVisitor.html#a0438d01d07c51fa9717dba3b9d492489" title="Visit a dereference (unary *) expression node." alt="" coords="5,5,254,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="283,38,250,36,250,31,289,38"/>
+<area shape="rect" id="Node000003" href="$classIRGenVisitor.html#a6dd83be21369aa26d760c3a3a60ab40e" title="Visit a dereference (unary *) expression node." alt="" coords="6,57,253,85"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="289,53,254,60,253,54,283,54"/>
+</map>

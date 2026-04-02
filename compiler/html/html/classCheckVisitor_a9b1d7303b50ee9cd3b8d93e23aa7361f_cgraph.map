@@ -1,7 +1,0 @@
-<map id="CheckVisitor::visitArray_decl" name="CheckVisitor::visitArray_decl">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,32,214,60"/>
-<area shape="rect" id="Node000002" href="$type_8h.html#ad6401cbbe602e762c7345f6492224822" title="Check if implicit type conversion is allowed between two types." alt="" coords="262,5,418,33"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="214,31,249,29,243,31,214,36"/>
-<area shape="rect" id="Node000003" href="$CheckVisitor_8cpp.html#a1cb9e65a16b59d3f6277318602f4cb4b" title="Helper function to parse a type from a type context." alt="" coords="296,57,384,85"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="214,55,284,65,278,65,214,60"/>
-</map>

@@ -1,0 +1,21 @@
+<map id="IRGenVisitor::getConstantValue" name="IRGenVisitor::getConstantValue">
+<area shape="rect" id="Node000001" title="Get the compile&#45;time constant value of a variable." alt="" coords="287,205,476,250"/>
+<area shape="rect" id="Node000002" href="$classIRGenVisitor.html#a1c51e4498d516d8d3caa10b1d581c3e8" title="Visit an addition or subtraction expression node." alt="" coords="14,5,230,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="359,191,339,158,311,119,277,80,237,48,214,36,213,31,240,44,281,76,315,115,343,155,365,192"/>
+<area shape="rect" id="Node000003" href="$classIRGenVisitor.html#ad48db208962f1fb1b5f2ba8160887357" title="Visit a bitwise AND expression node." alt="" coords="17,57,227,85"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="349,193,301,145,270,121,237,100,209,88,208,83,240,95,273,116,304,141,355,193"/>
+<area shape="rect" id="Node000004" href="$classIRGenVisitor.html#a1d5ae3069795c17bc544d7ca76f01672" title="Visit a bitwise OR expression node." alt="" coords="23,109,221,137"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="329,197,286,174,238,152,200,140,199,135,240,147,289,170,335,196"/>
+<area shape="rect" id="Node000005" href="$classIRGenVisitor.html#ad588bafc503a9bce74d97b3c5d352412" title="Visit a bitwise XOR expression node." alt="" coords="19,161,225,189"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="269,206,195,192,194,187,274,204"/>
+<area shape="rect" id="Node000006" href="$classIRGenVisitor.html#ab252d8fb688f66b3e6d585729e251335" title="Visit an equality comparison expression node." alt="" coords="12,213,232,241"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="269,228,233,230,232,225,273,226"/>
+<area shape="rect" id="Node000007" href="$classIRGenVisitor.html#a2dad301b96a625e923963883ef1b5d5e" title="Visit a multiplication, division, or modulo expression node." alt="" coords="26,265,218,310"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="269,254,219,267,217,263,274,251"/>
+<area shape="rect" id="Node000008" href="$classIRGenVisitor.html#a378d7fdb9d242c7faf9820322f68a3e8" title="Visit a logical NOT expression node." alt="" coords="27,333,217,361"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="343,258,295,295,240,324,208,335,206,330,238,319,292,290,338,261"/>
+<area shape="rect" id="Node000009" href="$classIRGenVisitor.html#a1c36f4e8d42b0c2200f3c026cc5476e6" title="Visit a relational comparison expression node." alt="" coords="5,385,239,413"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="358,260,308,321,276,350,240,375,211,387,209,382,237,370,272,346,304,317,354,263"/>
+<area shape="rect" id="Node000010" href="$classIRGenVisitor.html#aa54ad92e6b70b532eaf44863a0f8e226" title="Visit a unary minus expression node." alt="" coords="19,437,225,482"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="365,261,345,302,317,346,282,390,240,427,219,439,217,434,237,422,278,386,313,343,341,300,362,265"/>
+</map>

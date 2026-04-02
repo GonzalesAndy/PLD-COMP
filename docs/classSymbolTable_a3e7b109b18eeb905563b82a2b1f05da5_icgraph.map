@@ -1,0 +1,7 @@
+<map id="SymbolTable::currentDepth" name="SymbolTable::currentDepth">
+<area shape="rect" id="Node000001" title="Get the current scope depth." alt="" coords="249,32,446,60"/>
+<area shape="rect" id="Node000002" href="$classSymbolTable.html#a3a3de8185c83cb0154a7ac47c7afdb95" title="Declare a variable in the current scope." alt="" coords="23,5,183,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="230,34,184,31,183,25,235,33"/>
+<area shape="rect" id="Node000003" href="$classSymbolTable.html#a7caa8c2c13028b4b048a0711b25561b7" title="Declare an array in the current scope." alt="" coords="5,57,201,85"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="230,58,202,64,201,58,236,57"/>
+</map>
